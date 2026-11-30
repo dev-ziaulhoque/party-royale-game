@@ -93,3 +93,35 @@ MonoBehaviour:
     english: Round over
   - key: hud.youWon
     english: You won the round
+  - key: tip.race
+    english: Move sideways to dodge potholes and cows. Boost on clear road.
+  - key: tip.bazar
+    english: Grab hilsa (+3) and mangoes (+1). Rotten ones cost 2 points.
+  - key: hud.position
+    english: Position #{0}
+  - key: hud.score
+    english: Score {0}
+  - key: hud.stuck
+    english: Stuck!
+  - key: hud.round
+    english: Round {0}/{1}
+  - key: hud.go
+    english: Go!
+  - key: hud.next
+    english: Next round
+  - key: hud.finalResults
+    english: Final results
+  - key: hud.victory
+    english: Victory
+  - key: hud.teamVictory
+    english: Team victory
+  - key: hud.place
+    english: Place #{0}
+  - key: hud.teamPlace
+    english: Team place #{0}
+  - key: hud.yourTeam
+    english: Your team
+  - key: hud.team
+    english: Team {0}
+  - key: hud.bot
+    english: bot

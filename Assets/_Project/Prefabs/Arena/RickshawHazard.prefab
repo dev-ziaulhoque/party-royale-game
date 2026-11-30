@@ -547,7 +547,7 @@ TextMesh:
   m_GameObject: {fileID: 1292964673208481050}
   m_Text: '! rickshaw'
   m_OffsetZ: 0
-  m_CharacterSize: 0.06
+  m_CharacterSize: 0.05
   m_LineSpacing: 1
   m_Anchor: 7
   m_Alignment: 1

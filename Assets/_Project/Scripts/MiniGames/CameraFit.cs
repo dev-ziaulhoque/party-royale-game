@@ -21,9 +21,15 @@ namespace PartyRoyale.MiniGames
         {
             if (Mathf.Approximately(cam.aspect, lastAspect)) return;
             lastAspect = cam.aspect;
+            cam.orthographicSize = SizeFor(cam.aspect);
+        }
+
+        /// <summary>Orthographic size that fits the field at this aspect (width / height).</summary>
+        public float SizeFor(float aspect)
+        {
             float halfH = fieldHeight * 0.5f / pixelsPerUnit;
             float halfW = fieldWidth * 0.5f / pixelsPerUnit;
-            cam.orthographicSize = Mathf.Max(halfH, halfW / cam.aspect) * (1f + margin);
+            return Mathf.Max(halfH, halfW / aspect) * (1f + margin);
         }
     }
 }

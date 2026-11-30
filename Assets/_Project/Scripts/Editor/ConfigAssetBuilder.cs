@@ -21,6 +21,8 @@ namespace PartyRoyale.Editor
             var match = GetOrCreate<MatchConfig>("MatchConfig");
             var localization = GetOrCreate<LocalizationTable>("LocalizationTable");
             var arena = GetOrCreate<ArenaConfig>("ArenaConfig");
+            var race = GetOrCreate<RaceConfig>("RaceConfig");
+            var bazar = GetOrCreate<BazarConfig>("BazarConfig");
 
             // New string keys added in code are merged into the existing table (existing text untouched).
             var defaults = ScriptableObject.CreateInstance<LocalizationTable>();
@@ -38,6 +40,8 @@ namespace PartyRoyale.Editor
             all.match = match;
             all.localization = localization;
             all.arena = arena;
+            all.race = race;
+            all.bazar = bazar;
             EditorUtility.SetDirty(all);
 
             AssetDatabase.SaveAssets();

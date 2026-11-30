@@ -1,5 +1,5 @@
+using System;
 using PartyRoyale.Core;
-using PartyRoyale.Players;
 using UnityEngine;
 
 namespace PartyRoyale.MiniGames
@@ -11,78 +11,58 @@ namespace PartyRoyale.MiniGames
     /// </summary>
     public class ArenaGame : MiniGame
     {
-        [Header("Config")]
+        [Header("Arena")]
         public ArenaConfig config;
-        public MatchConfig matchConfig;
-        public float pixelsPerUnit = 50f;
-        [Tooltip("Like the prototype's dt cap of 0.05 s: at most this many ticks per rendered frame.")]
-        public int maxTicksPerFrame = 3;
-
-        [Header("Scene objects")]
         public ArenaPlayerView playerPrefab;
         public ArenaPlayerView botPrefab;
         public PlatformView platform;
         public RickshawView rickshaw;
-        public ParticlePool particles;
-        public PlayerController localController;
 
         [Header("Look")]
         public Color dashHitColor = new Color32(0xF5, 0xB8, 0x2E, 0xFF);
         public Color localRingColor = Color.white;
         public float platformEdgePixels = 5f;
 
-        /// <summary>Steering sensitivity 1..10 (Settings).</summary>
-        public int Sensitivity { get; set; } = 5;
-        public Color TrailColor { get; set; } = Color.clear;
-        public bool TrailEnabled { get; set; }
-        public QualityTier Quality { get; set; } = QualityTier.High;
-        /// <summary>Text for the rickshaw warning label (localized by the caller).</summary>
-        public string RickshawLabel { get; set; } = "! rickshaw";
-
         ArenaSim sim;
         ArenaPlayerView[] views;
         Color[] playerColors;
-        int localIndex = -1;
         float accumulator;
         float lastTargetX, lastTargetY;
         FieldSpace space;
+        Func<bool> stepFn;
+        string rickshawLabel = "! rickshaw";
 
         public ArenaSim Sim => sim;
         public override string Title => "game.arena";
         public override string Tip => "tip.arena";
         public override float MaxTime => config.maxTime;
         public override float Elapsed => sim?.Time ?? 0f;
-        public override float BoostCooldown01 => sim != null && localIndex >= 0 ? sim.CooldownFraction(localIndex) : 0f;
+        public override float BoostCooldown01 => sim != null && LocalIndex >= 0 ? sim.CooldownFraction(LocalIndex) : 0f;
+
+        void Awake() => stepFn = StepOnce;
 
         public override void Begin(PlayerInfo[] players, int seed)
         {
             Stop();
             space = new FieldSpace(config.fieldWidth, config.fieldHeight, pixelsPerUnit);
+            FindLocal(players);
             int n = players.Length;
             var teams = new int[n];
             var bots = new bool[n];
-            localIndex = -1;
-            bool teamMode = false;
-            for (int i = 0; i < n; i++)
-            {
-                teams[i] = players[i].Team;
-                bots[i] = players[i].IsBot;
-                if (players[i].IsLocal) localIndex = i;
-                if (i > 0 && teams[i] == teams[i - 1]) teamMode = true;
-            }
+            for (int i = 0; i < n; i++) { teams[i] = players[i].Team; bots[i] = players[i].IsBot; }
             sim = new ArenaSim(config, teams, bots, seed);
             lastTargetX = sim.CenterX;
             lastTargetY = sim.CenterY;
             accumulator = 0f;
+            if (Options.Localization != null) rickshawLabel = Options.Localization.Get("hud.rickshaw");
 
-            particles.Quality = Quality;
-            particles.Init(config.particleCap);
+            particles.Quality = Options.Quality;
+            particles.Init(Mathf.Max(config.particleCap, 1));
             particles.Clear();
             if (localController != null) localController.ResetInput();
 
-            EnsureViews(players, teamMode);
+            EnsureViews(players, IsTeamMode(players));
             rickshaw.HideAll();
-            IsRunning = true;
             Render();
         }
 
@@ -99,16 +79,16 @@ namespace PartyRoyale.MiniGames
 
         public override bool Boost()
         {
-            if (!IsRunning || localIndex < 0) return false;
-            ref var p = ref sim.Bodies[localIndex];
+            if (!IsRunning || LocalIndex < 0) return false;
+            ref var p = ref sim.Bodies[LocalIndex];
             if (!p.Alive || p.Cooldown > 0f) return false;
-            sim.QueueBoost(localIndex);
+            sim.QueueBoost(LocalIndex);
             return true;
         }
 
         public override void Stop()
         {
-            IsRunning = false;
+            base.Stop();
             if (rickshaw != null) rickshaw.HideAll();
         }
 
@@ -116,39 +96,32 @@ namespace PartyRoyale.MiniGames
         {
             if (!IsRunning) return;
 
-            if (localIndex >= 0 && localController != null)
+            if (LocalIndex >= 0 && localController != null)
             {
                 if (localController.HasTarget)
                 {
                     lastTargetX = space.ToFieldX(localController.TargetWorld.x);
                     lastTargetY = space.ToFieldY(localController.TargetWorld.y);
                 }
-                sim.SetHumanInput(localIndex, lastTargetX, lastTargetY, ArenaSim.AccelForSensitivity(config, Sensitivity));
+                sim.SetHumanInput(LocalIndex, lastTargetX, lastTargetY, ArenaSim.AccelForSensitivity(config, Options.Sensitivity));
                 if (localController.ConsumeBoost()) Boost();
             }
 
-            accumulator += Mathf.Min(Time.deltaTime, maxTicksPerFrame * ArenaSim.TickDt);
-            int ticks = 0;
-            while (accumulator >= ArenaSim.TickDt && ticks < maxTicksPerFrame)
-            {
-                sim.Step();
-                HandleEvents();
-                accumulator -= ArenaSim.TickDt;
-                ticks++;
-                if (sim.IsDone)
-                {
-                    IsRunning = false;
-                    accumulator = 0f;
-                    break;
-                }
-            }
-
+            RunTicks(ref accumulator, stepFn);
             Render();
-            if (!IsRunning)
+            if (sim.IsDone)
             {
+                IsRunning = false;
                 rickshaw.HideAll();
                 RaiseFinished();
             }
+        }
+
+        bool StepOnce()
+        {
+            sim.Step();
+            HandleEvents();
+            return sim.IsDone;
         }
 
         void HandleEvents()
@@ -164,7 +137,7 @@ namespace PartyRoyale.MiniGames
                         views[ev.Player].gameObject.SetActive(false);
                         break;
                     case ArenaEventType.DashHit:
-                        if (Random.value < config.dashHitParticleChance)
+                        if (UnityEngine.Random.value < config.dashHitParticleChance)
                             particles.Burst(space.ToWorld(ev.X, ev.Y), dashHitColor, config.dashHitParticles,
                                 space.Length(config.dashHitParticleSpeed), config.particleLife);
                         break;
@@ -172,16 +145,16 @@ namespace PartyRoyale.MiniGames
             }
 
             // Local trail (prototype trail(): only while moving, chance by quality).
-            if (TrailEnabled && localIndex >= 0 && Quality != QualityTier.Low)
+            if (Options.TrailEnabled && LocalIndex >= 0 && Options.Quality != QualityTier.Low)
             {
-                ref var p = ref sim.Bodies[localIndex];
+                ref var p = ref sim.Bodies[LocalIndex];
                 if (p.Alive && p.Vx * p.Vx + p.Vy * p.Vy > 1f)
                 {
-                    float chance = Quality == QualityTier.Med ? config.trailChanceMed : config.trailChanceHigh;
-                    if (Random.value < chance)
+                    float chance = Options.Quality == QualityTier.Med ? config.trailChanceMed : config.trailChanceHigh;
+                    if (UnityEngine.Random.value < chance)
                     {
-                        var pos = space.ToWorld(p.X + (Random.value - 0.5f) * 6f, p.Y + (Random.value - 0.5f) * 6f);
-                        particles.Dot(pos, TrailColor, config.trailLife, space.Length(7f));
+                        var pos = space.ToWorld(p.X + (UnityEngine.Random.value - 0.5f) * 6f, p.Y + (UnityEngine.Random.value - 0.5f) * 6f);
+                        particles.Dot(pos, Options.TrailColor, config.trailLife, space.Length(7f));
                     }
                 }
             }
@@ -204,7 +177,7 @@ namespace PartyRoyale.MiniGames
             else if (sim.HazardWarn > 0f)
             {
                 float labelX = sim.HazardDir > 0 ? 50f : config.fieldWidth - 50f;
-                rickshaw.ShowWarning(space.ToWorld(0f, sim.HazardY).y, space.ToWorld(labelX, 0f).x, RickshawLabel);
+                rickshaw.ShowWarning(space.ToWorld(0f, sim.HazardY).y, space.ToWorld(labelX, 0f).x, rickshawLabel);
             }
             else rickshaw.ShowVehicle(space.ToWorld(sim.HazardX, sim.HazardY), sim.HazardDir);
         }
@@ -216,37 +189,40 @@ namespace PartyRoyale.MiniGames
 
             views = new ArenaPlayerView[players.Length];
             playerColors = new Color[players.Length];
+            var teamColors = Options.TeamColors;
             for (int i = 0; i < players.Length; i++)
             {
                 var info = players[i];
-                var prefab = info.IsBot ? botPrefab : playerPrefab;
-                var v = Instantiate(prefab, transform);
+                var v = Instantiate(info.IsBot ? botPrefab : playerPrefab, transform);
                 v.name = (info.IsBot ? "Bot " : "Player ") + info.Name;
                 Color body = ParseColor(info.ColorHex, Color.gray);
                 playerColors[i] = body;
-
-                bool ring;
-                Color ringColor;
-                float ringPx;
-                if (teamMode)
-                {
-                    ring = true;
-                    ringColor = ParseColor(matchConfig.teamColors[info.Team % matchConfig.teamColors.Length], Color.white);
-                    ringPx = (11f + 3.5f + 1.5f) * 2f;
-                }
-                else
-                {
-                    ring = info.IsLocal;
-                    ringColor = localRingColor;
-                    ringPx = (11f + 2f + 1.5f) * 2f;
-                }
+                PlayerLook.Ring(info, teamMode, teamColors, localRingColor, out bool ring, out Color ringColor, out float ringPx);
                 v.Setup(body, ring, ringColor, space.Length(22f), space.Length(ringPx), space.Length(20f));
                 v.gameObject.SetActive(true);
                 views[i] = v;
             }
         }
+    }
 
-        static Color ParseColor(string hex, Color fallback) =>
-            ColorUtility.TryParseHtmlString(hex, out var c) ? c : fallback;
+    /// <summary>Prototype drawP ring rule: team colour ring in team modes, white ring for you in solo.</summary>
+    public static class PlayerLook
+    {
+        public static void Ring(PlayerInfo info, bool teamMode, string[] teamColors, Color localRing,
+            out bool show, out Color color, out float diameterPx)
+        {
+            if (teamMode && teamColors != null && teamColors.Length > 0)
+            {
+                show = true;
+                color = ColorUtility.TryParseHtmlString(teamColors[info.Team % teamColors.Length], out var c) ? c : Color.white;
+                diameterPx = (11f + 3.5f + 1.5f) * 2f;
+            }
+            else
+            {
+                show = info.IsLocal;
+                color = localRing;
+                diameterPx = (11f + 2f + 1.5f) * 2f;
+            }
+        }
     }
 }

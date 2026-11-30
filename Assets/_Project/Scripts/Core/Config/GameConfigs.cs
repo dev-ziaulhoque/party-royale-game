@@ -11,5 +11,7 @@ namespace PartyRoyale.Core
         public MatchConfig match;
         public LocalizationTable localization;
         public ArenaConfig arena;
+        public RaceConfig race;
+        public BazarConfig bazar;
     }
 }

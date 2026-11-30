@@ -17,3 +17,5 @@ MonoBehaviour:
   match: {fileID: 11400000, guid: 7ff8d3dde0f24435a870fb63e1e6b89f, type: 2}
   localization: {fileID: 11400000, guid: 4cdc474f62706499c9d29041ca570ab0, type: 2}
   arena: {fileID: 11400000, guid: 53c268db096874024b4a7cd9770fc26f, type: 2}
+  race: {fileID: 11400000, guid: 2519d5eb65d5d4b8b8589f01d9807620, type: 2}
+  bazar: {fileID: 11400000, guid: 02049f1b1bf5440d0b298a1f7b757262, type: 2}

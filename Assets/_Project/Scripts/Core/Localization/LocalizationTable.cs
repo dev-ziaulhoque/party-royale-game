@@ -63,11 +63,27 @@ namespace PartyRoyale.Core
             new LocalizedEntry("game.bazar", "Bazar rush"),
             // Prototype mini-game tips
             new LocalizedEntry("tip.arena", "Shove rivals off the edge. Boost to hit harder. Dodge the rickshaw."),
+            new LocalizedEntry("tip.race", "Move sideways to dodge potholes and cows. Boost on clear road."),
+            new LocalizedEntry("tip.bazar", "Grab hilsa (+3) and mangoes (+1). Rotten ones cost 2 points."),
             // Match HUD
             new LocalizedEntry("hud.alive", "Alive {0}/{1}"),
             new LocalizedEntry("hud.rickshaw", "! rickshaw"),
             new LocalizedEntry("hud.roundOver", "Round over"),
             new LocalizedEntry("hud.youWon", "You won the round"),
+            new LocalizedEntry("hud.position", "Position #{0}"),
+            new LocalizedEntry("hud.score", "Score {0}"),
+            new LocalizedEntry("hud.stuck", "Stuck!"),
+            new LocalizedEntry("hud.round", "Round {0}/{1}"),
+            new LocalizedEntry("hud.go", "Go!"),
+            new LocalizedEntry("hud.next", "Next round"),
+            new LocalizedEntry("hud.finalResults", "Final results"),
+            new LocalizedEntry("hud.victory", "Victory"),
+            new LocalizedEntry("hud.teamVictory", "Team victory"),
+            new LocalizedEntry("hud.place", "Place #{0}"),
+            new LocalizedEntry("hud.teamPlace", "Team place #{0}"),
+            new LocalizedEntry("hud.yourTeam", "Your team"),
+            new LocalizedEntry("hud.team", "Team {0}"),
+            new LocalizedEntry("hud.bot", "bot"),
         };
 
         /// <summary>Adds default entries whose key is missing. Never changes existing text. Returns how many were added.</summary>
