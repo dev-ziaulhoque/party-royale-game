@@ -57,6 +57,46 @@ namespace PartyRoyale.Editor
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
+        /// <summary>
+        /// White rounded rectangle for 9-sliced UI (corner radius <paramref name="radius"/> texture px).
+        /// Pixels-per-unit 57 makes the 24 px corner about 14 prototype px (42 canvas units) on a 100 PPU canvas.
+        /// </summary>
+        public static Sprite EnsureRoundedSprite(string name, int size, int radius)
+        {
+            Directory.CreateDirectory(ArtDir);
+            string path = $"{ArtDir}/{name}.png";
+            if (!File.Exists(path))
+            {
+                var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float cx = Mathf.Clamp(x + 0.5f, radius, size - radius);
+                    float cy = Mathf.Clamp(y + 0.5f, radius, size - radius);
+                    float dx = x + 0.5f - cx, dy = y + 0.5f - cy;
+                    float a = Mathf.Clamp01(radius - Mathf.Sqrt(dx * dx + dy * dy) + 0.5f);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(path);
+            }
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            var border = new Vector4(radius, radius, radius, radius);
+            if (importer.textureType != TextureImporterType.Sprite || importer.spriteBorder != border)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spritePixelsPerUnit = 57f;
+                importer.spriteBorder = border;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
         public static SpriteRenderer AddSprite(Transform parent, string name, Sprite sprite, Material mat, int order,
             Color color, Vector2 localPos, Vector2 scale)
         {

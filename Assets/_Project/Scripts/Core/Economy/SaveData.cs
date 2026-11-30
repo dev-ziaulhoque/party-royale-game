@@ -40,6 +40,11 @@ namespace PartyRoyale.Core
 
         public int adsWatchedToday;
         public string adsDate = "";
+
+        /// <summary>Your 6-character friend code (generated on first run).</summary>
+        public string friendCode = "";
+        /// <summary>Codes you added; they become real friends once accounts exist (Phase 6).</summary>
+        public List<string> friendCodes = new List<string>();
     }
 
     /// <summary>Settings saved with the profile (prototype DEF: lang, sound, quality, sens, fps).</summary>

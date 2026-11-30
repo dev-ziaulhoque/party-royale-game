@@ -125,3 +125,187 @@ MonoBehaviour:
     english: Team {0}
   - key: hud.bot
     english: bot
+  - key: home.player
+    english: You
+  - key: home.seasonEnds
+    english: Ends in {0} days
+  - key: home.seasonLastDay
+    english: Last day!
+  - key: home.dailyClaimed
+    english: Come back tomorrow
+  - key: home.adNone
+    english: No ads left today
+  - key: home.adTitle
+    english: Rewarded ad (demo)
+  - key: home.adNote
+    english: Reward arrives when the ad ends
+  - key: quest.done
+    english: Done
+  - key: toast.daily
+    english: Daily reward +{0} coins
+  - key: toast.coins
+    english: +{0} coins
+  - key: toast.adCoins
+    english: +{0} coins from the ad
+  - key: toast.adCap
+    english: No more ads today. Come back tomorrow.
+  - key: toast.levelUp
+    english: Level up! You are level {0}
+  - key: mode.solo.desc
+    english: 8 players, every player for themselves
+  - key: mode.duo.desc
+    english: Teams of 2, shared score
+  - key: mode.squad.desc
+    english: Teams of 4, two squads
+  - key: mode.custom.desc
+    english: Pick rounds and team size
+  - key: room.duo
+    english: Duo room
+  - key: room.squad
+    english: Squad room
+  - key: room.custom
+    english: Custom room
+  - key: room.copyLink
+    english: Copy link
+  - key: room.copied
+    english: Link copied
+  - key: room.inviteHint
+    english: Invite links will open the game straight into this room
+  - key: room.inviteSoon
+    english: Invites via {0} arrive in a later update
+  - key: room.rounds
+    english: Rounds
+  - key: room.teamSize
+    english: Team size
+  - key: room.teamsSolo
+    english: Solo
+  - key: room.teamsOf
+    english: Teams of {0}
+  - key: room.host
+    english: Host
+  - key: room.waiting
+    english: Waiting...
+  - key: room.botsFill
+    english: Empty seats are filled with bots
+  - key: results.coins
+    english: +{0} coins
+  - key: results.xp
+    english: +{0} XP
+  - key: results.gems
+    english: +{0} gems
+  - key: results.challenge
+    english: Challenge a friend
+  - key: results.challengeSoon
+    english: Challenges arrive with online play
+  - key: shop.skins
+    english: Skins
+  - key: shop.trails
+    english: Trails
+  - key: shop.gems
+    english: Gems
+  - key: shop.equipped
+    english: Equipped
+  - key: shop.owned
+    english: Owned
+  - key: shop.price
+    english: '{0} coins'
+  - key: shop.tap
+    english: Tap to buy or equip
+  - key: shop.bought
+    english: Bought {0} and equipped
+  - key: shop.equippedMsg
+    english: '{0} equipped'
+  - key: shop.noCoins
+    english: Not enough coins. Win a match to earn more.
+  - key: shop.gemPack
+    english: '{0} gems'
+  - key: shop.soon
+    english: Soon
+  - key: shop.gemsSoon
+    english: Gem packs arrive with Google Play billing
+  - key: pass.title
+    english: Season pass
+  - key: pass.free
+    english: Free
+  - key: pass.premium
+    english: Premium
+  - key: pass.unlock
+    english: "Unlock \xB7 {0} gems"
+  - key: pass.premiumOn
+    english: Premium on
+  - key: pass.claimed
+    english: Claimed
+  - key: pass.level
+    english: Level {0}
+  - key: pass.needLevel
+    english: Reach level {0} to claim this. Play matches to earn XP.
+  - key: pass.needPremium
+    english: Unlock premium to claim this reward.
+  - key: pass.needGems
+    english: You need {0} gems. Get more in Shop.
+  - key: pass.claimedToast
+    english: Reward claimed
+  - key: pass.premiumToast
+    english: Premium unlocked
+  - key: reward.coins
+    english: '{0} coins'
+  - key: reward.gems
+    english: '{0} gems'
+  - key: reward.skin
+    english: Skin {0}
+  - key: reward.trail
+    english: Trail {0}
+  - key: friends.code
+    english: Code {0}
+  - key: friends.copy
+    english: Copy my code
+  - key: friends.copied
+    english: Code copied
+  - key: friends.share
+    english: Share profile
+  - key: friends.shareSoon
+    english: Profile sharing arrives with online accounts
+  - key: friends.placeholder
+    english: Friend code, e.g. AB12CD
+  - key: friends.add
+    english: Add
+  - key: friends.invalid
+    english: Enter a 6-character friend code
+  - key: friends.already
+    english: Already in your list
+  - key: friends.isYou
+    english: That is your own code
+  - key: friends.added
+    english: Friend added
+  - key: friends.pending
+    english: Pending, online soon
+  - key: friends.empty
+    english: No friends yet. Share your code!
+  - key: friends.invite
+    english: Invite
+  - key: settings.reset
+    english: Reset
+  - key: settings.resetLabel
+    english: Reset progress
+  - key: settings.tapAgain
+    english: Tap again
+  - key: settings.resetWarn
+    english: This clears coins, skins and pass progress.
+  - key: settings.cleared
+    english: Progress cleared
+  - key: settings.on
+    english: On
+  - key: settings.off
+    english: Off
+  - key: settings.low
+    english: Low
+  - key: settings.med
+    english: Med
+  - key: settings.high
+    english: High
+  - key: settings.english
+    english: English
+  - key: settings.bangla
+    english: Bangla
+  - key: settings.banglaSoon
+    english: Bangla arrives after font testing

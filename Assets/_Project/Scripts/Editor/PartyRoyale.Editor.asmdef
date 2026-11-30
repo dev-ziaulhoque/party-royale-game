@@ -6,7 +6,9 @@
         "PartyRoyale.Players",
         "PartyRoyale.MiniGames",
         "Unity.InputSystem",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "PartyRoyale.UI",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [
         "Editor"

@@ -16,6 +16,10 @@ namespace PartyRoyale.Editor
     public static class BuildToolsImpl
     {
         public const string BootstrapScenePath = "Assets/_Project/Scenes/Bootstrap.unity";
+        public const string MainScenePath = "Assets/_Project/Scenes/Main.unity";
+
+        /// <summary>The game scene (Main, built by PartyRoyale/Build/UI) or the empty bootstrap scene before it exists.</summary>
+        static string GameScene => File.Exists(MainScenePath) ? MainScenePath : BootstrapScenePath;
 
         [MenuItem("PartyRoyale/Build/Create Bootstrap Scene")]
         public static void EnsureBootstrapScene()
@@ -26,7 +30,7 @@ namespace PartyRoyale.Editor
                 EditorSceneManager.SaveScene(scene, BootstrapScenePath);
                 Debug.Log("[PartyRoyale] Created " + BootstrapScenePath);
             }
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(BootstrapScenePath, true) };
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(GameScene, true) };
         }
 
         [MenuItem("PartyRoyale/Build/Android APK (dev)")]
@@ -56,7 +60,7 @@ namespace PartyRoyale.Editor
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outputPath)));
             var options = new BuildPlayerOptions
             {
-                scenes = new[] { BootstrapScenePath },
+                scenes = new[] { GameScene },
                 locationPathName = outputPath,
                 target = BuildTarget.Android,
                 options = BuildOptions.None,

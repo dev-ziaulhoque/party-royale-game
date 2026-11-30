@@ -10,7 +10,7 @@ namespace PartyRoyale.Core
     /// Rules are the prototype's, plus: daily reward once per local calendar day, rewarded ads capped per day.
     /// Every successful change is saved immediately. Settings live in the same save file.
     /// </summary>
-    public sealed class LocalEconomyService : IEconomyService
+    public sealed class LocalEconomyService : IEconomyService, ISettingsService, IFriendsService
     {
         readonly EconomyConfig config;
         readonly ISaveStore store;
@@ -18,6 +18,24 @@ namespace PartyRoyale.Core
         SaveData data;
 
         public event Action Changed;
+        public event Action SettingsChanged;
+        public event Action FriendsChanged;
+
+        // ---------- friends (offline: your code + codes you added, pending until Phase 6) ----------
+        public string MyFriendCode => P.friendCode;
+        public IReadOnlyList<string> FriendCodes => P.friendCodes;
+
+        public FriendAddResult AddFriend(string input)
+        {
+            string code = FriendCode.Normalize(input);
+            if (!FriendCode.IsValid(code)) return FriendAddResult.InvalidCode;
+            if (code == P.friendCode) return FriendAddResult.IsYou;
+            if (P.friendCodes.Contains(code)) return FriendAddResult.AlreadyAdded;
+            P.friendCodes.Insert(0, code);
+            Persist();
+            FriendsChanged?.Invoke();
+            return FriendAddResult.Added;
+        }
 
         public LocalEconomyService(EconomyConfig config, ISaveStore store, IClock clock)
         {
@@ -25,7 +43,11 @@ namespace PartyRoyale.Core
             this.store = store ?? throw new ArgumentNullException(nameof(store));
             this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
             data = Load();
+            if (needsSave) { needsSave = false; Persist(); }
         }
+
+        /// <summary>Set when loading had to create data that must be kept (e.g. a new friend code).</summary>
+        bool needsSave;
 
         PlayerProfile P => data.profile;
         string Today => clock.Now.ToString("yyyy-MM-dd");
@@ -37,7 +59,11 @@ namespace PartyRoyale.Core
         {
             data.settings.sensitivity = Mathf.Clamp(data.settings.sensitivity, GameSettingsData.MinSensitivity, GameSettingsData.MaxSensitivity);
             Persist();
+            SettingsChanged?.Invoke();
         }
+
+        /// <summary>Whole days left until the season ends (0 when over). Shown on the Home banner.</summary>
+        public int SeasonDaysLeft => SeasonClock.DaysLeft(clock.Now, config.seasonEndDate);
 
         // ---------- reads ----------
         public int Coins => P.coins;
@@ -273,6 +299,12 @@ namespace PartyRoyale.Core
             p.lastDailyDate ??= "";
             p.adsDate ??= "";
             p.questDate ??= "";
+            p.friendCodes ??= new List<string>();
+            if (!FriendCode.IsValid(p.friendCode))
+            {
+                p.friendCode = FriendCode.Generate(new System.Random());
+                needsSave = true;
+            }
             string skin = config.DefaultItem(CosmeticKind.Skin), trail = config.DefaultItem(CosmeticKind.Trail);
             if (!p.ownedSkins.Contains(skin)) p.ownedSkins.Insert(0, skin);
             if (!p.ownedTrails.Contains(trail)) p.ownedTrails.Insert(0, trail);

@@ -6,7 +6,10 @@
         "PartyRoyale.Players",
         "PartyRoyale.MiniGames",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "PartyRoyale.UI",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

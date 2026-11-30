@@ -12,10 +12,10 @@ Tick a row when done and verified. If a row cannot be done, move it to `docs/BAC
 | T06 | Rickshaw race (§2) | 3 | [x] |
 | T07 | Bazar rush (§2) | 3 | [x] |
 | T08 | Match flow: intro 3-2-1, round result, final (§2) | 3 | [x] |
-| T09 | Modes: Solo, Duo, Squad, Custom (round list, team size) (§2) — logic (Phase 1) and match flow (Phase 3) done, UI pending | 3, 4 | [ ] |
-| T10 | 9 screens, bottom nav, toasts, safe area (§3) | 4 | [ ] |
-| T11 | Settings: sound, language, graphics tier, sensitivity, FPS (§3) | 4, 8 | [ ] |
-| T12 | Offline save survives restart (§7 P3) | 4 | [ ] |
+| T09 | Modes: Solo, Duo, Squad, Custom (round list, team size) (§2) — logic (Phase 1) and match flow (Phase 3) done, UI pending | 3, 4 | [x] |
+| T10 | 9 screens, bottom nav, toasts, safe area (§3) | 4 | [x] |
+| T11 | Settings: sound, language, graphics tier, sensitivity, FPS (§3) — UI + persistence done in Phase 4 | 4, 8 | [ ] |
+| T12 | Offline save survives restart (§7 P3) | 4 | [x] |
 | T13 | Room code, private room, join by code (§8) | 5 | [ ] |
 | T14 | Quick match, 10 s bot fill, bots labelled as bots (§8) | 5 | [ ] |
 | T15 | Host-authoritative Arena, host-owned Race/Bazar (§6) | 5 | [ ] |
@@ -27,7 +27,7 @@ Tick a row when done and verified. If a row cannot be done, move it to `docs/BAC
 | T21 | Security rules + App Check (§9) | 6 | [ ] |
 | T22 | Friend code, add friend, friend list, invite from Friends (§3, §8) | 6 | [ ] |
 | T23 | Invite link, share sheet, App Link auto-join, assetlinks.json (§8) | 6 | [ ] |
-| T24 | "Challenge a friend" button after a win (§8) | 4 or 6 | [ ] |
+| T24 | "Challenge a friend" button after a win (§8) — stub button in Phase 4 | 4 or 6 | [ ] |
 | T25 | Rewarded ads: daily coin, double match reward, cap 5 (§10) | 7 | [ ] |
 | T26 | IAP gem packs + premium pass, verifyPurchase (§9, §10) | 7 | [ ] |
 | T27 | Analytics events, Crashlytics (§9) | 7 | [ ] |
@@ -45,6 +45,6 @@ Tick a row when done and verified. If a row cannot be done, move it to `docs/BAC
 | G05 | **GAP** Interstitial ad rules (3–4 matches, none first 1–2 weeks, never mid-round) (§10) | 7 | [ ] |
 | G06 | **GAP** Free skin spin via rewarded ad (§10) | 7 | [ ] |
 | G07 | **GAP** Cosmetic bundle in shop (§10) | 7 | [ ] |
-| G08 | **GAP** Season banner and countdown (§3) | 4 | [ ] |
+| G08 | **GAP** Season banner and countdown (§3) | 4 | [x] |
 | G09 | Phase 1 prompt drafted (approved) | 1 | [x] |
 | G10 | **GAP** Closed test, soft launch, update cadence (§13) | post-8 | [ ] |

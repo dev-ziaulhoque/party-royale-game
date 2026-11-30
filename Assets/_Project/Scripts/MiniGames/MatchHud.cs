@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,40 +8,46 @@ namespace PartyRoyale.MiniGames
     /// <summary>
     /// Phase 3 match HUD (prototype sMatch): top bar (round, stat, timer), Boost button with cooldown fill,
     /// intro overlay (round, game name, tip, 3-2-1-Go!), round-result overlay, final results overlay.
-    /// Built by the scene builder; the Phase 4 UI replaces the look, not this API.
+    /// Layout is built by PartyRoyale.UI.MatchHudBuilder (TextMeshPro).
     /// </summary>
     public class MatchHud : MonoBehaviour
     {
         [Header("Top bar")]
-        public Text roundText;
-        public Text statText;
-        public Text timeText;
+        public TMP_Text roundText;
+        public TMP_Text statText;
+        public TMP_Text timeText;
         public Button boostButton;
         public Image boostFill;
+        public Button quitButton;
 
         [Header("Intro")]
         public GameObject introPanel;
-        public Text introRound;
-        public Text introTitle;
-        public Text introTip;
-        public Text introCount;
+        public TMP_Text introRound;
+        public TMP_Text introTitle;
+        public TMP_Text introTip;
+        public TMP_Text introCount;
 
         [Header("Round result")]
         public GameObject resultPanel;
-        public Text resultHeader;
-        public Text resultTitle;
-        public Text resultRows;
+        public TMP_Text resultHeader;
+        public TMP_Text resultTitle;
+        public TMP_Text resultRows;
         public Button nextButton;
-        public Text nextLabel;
+        public TMP_Text nextLabel;
 
         [Header("Final")]
         public GameObject finalPanel;
-        public Text finalTitle;
-        public Text finalList;
+        public TMP_Text finalTitle;
+        public TMP_Text finalList;
         public Button againButton;
 
-        public void Bind(Action onBoost, Action onNext, Action onAgain)
+        public void Bind(Action onBoost, Action onNext, Action onAgain, Action onQuit)
         {
+            if (quitButton != null)
+            {
+                quitButton.onClick.RemoveAllListeners();
+                quitButton.onClick.AddListener(() => onQuit());
+            }
             boostButton.onClick.RemoveAllListeners();
             boostButton.onClick.AddListener(() => onBoost());
             nextButton.onClick.RemoveAllListeners();

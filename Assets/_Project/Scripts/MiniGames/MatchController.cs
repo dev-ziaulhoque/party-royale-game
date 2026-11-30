@@ -53,6 +53,8 @@ namespace PartyRoyale.MiniGames
         public int seed;
         [Tooltip("Seconds before the round result advances by itself; negative = wait for the button.")]
         public float autoAdvanceSeconds = -1f;
+        [Tooltip("Show the HUD's final panel. Off in the main game, where the Results screen takes over.")]
+        public bool showFinalPanel = true;
 
         public MatchFlow Flow { get; private set; }
         public MatchSettings Settings { get; private set; }
@@ -62,8 +64,11 @@ namespace PartyRoyale.MiniGames
         public int LocalIndex { get; private set; }
 
         public event Action<MatchController> MatchCompleted;
+        /// <summary>The player pressed Quit in the HUD. Without a listener the match restarts.</summary>
+        public event Action QuitRequested;
 
         ILocalization loc;
+        LocalEconomyService economy;
         MiniGameOptions options;
         System.Random seeds;
         float introLeft, advanceLeft;
@@ -72,14 +77,52 @@ namespace PartyRoyale.MiniGames
         string lastStatKey;
         readonly StringBuilder sb = new StringBuilder(512);
 
-        void Start()
+        void Awake()
         {
-            if (hud != null) hud.Bind(() => Current?.Boost(), Next, PlayAgain);
+            if (hud != null) hud.Bind(() => Current?.Boost(), Next, PlayAgain, OnQuitPressed);
             arena.Finished += OnRoundFinished;
             race.Finished += OnRoundFinished;
             bazar.Finished += OnRoundFinished;
             HideAllGames();
+        }
+
+        void Start()
+        {
             if (autoStart) StartMatch(BuildSettings(), null);
+        }
+
+        /// <summary>Use the app's services (shared save file). Without this, a scene creates its own.</summary>
+        public void Configure(LocalEconomyService economyService, ILocalization localization)
+        {
+            economy = economyService;
+            loc = localization;
+        }
+
+        /// <summary>Leave the match without results or rewards (prototype quit button).</summary>
+        public void Abort()
+        {
+            if (Current != null) Current.Stop();
+            HideAllGames();
+            if (particles != null) particles.Clear();
+            if (hud != null) hud.HideAll();
+            Flow = null;
+            Current = null;
+            Summary = null;
+        }
+
+        /// <summary>Hide the game world after the final standings (the Results screen keeps Flow and Summary).</summary>
+        public void HideGames()
+        {
+            if (Current != null) Current.Stop();
+            HideAllGames();
+            if (particles != null) particles.Clear();
+            if (hud != null) hud.HideAll();
+        }
+
+        void OnQuitPressed()
+        {
+            if (QuitRequested != null) QuitRequested();
+            else if (Flow != null) PlayAgain();
         }
 
         /// <summary>Settings from the inspector fields (mode, custom rounds and team size).</summary>
@@ -99,8 +142,8 @@ namespace PartyRoyale.MiniGames
         public void StartMatch(MatchSettings settings, PlayerInfo[] roster)
         {
             Settings = settings;
-            var economy = new LocalEconomyService(configs.economy, FileSaveStore.Default(), new SystemClock());
-            loc = new Localization(configs.localization);
+            if (economy == null) economy = new LocalEconomyService(configs.economy, FileSaveStore.Default(), new SystemClock());
+            if (loc == null) loc = new Localization(configs.localization);
             var st = economy.Settings;
             var skin = configs.economy.Find(CosmeticKind.Skin, economy.EquippedSkin);
             var trail = configs.economy.Find(CosmeticKind.Trail, economy.EquippedTrail);
@@ -282,7 +325,7 @@ namespace PartyRoyale.MiniGames
                 ? loc.Get(team ? "hud.teamVictory" : "hud.victory")
                 : string.Format(loc.Get(team ? "hud.teamPlace" : "hud.place"), placement);
             Debug.Log($"[PartyRoyale] Final: {title}\n{sb}");
-            if (hud != null) hud.ShowFinal(title, sb.ToString());
+            if (hud != null && showFinalPanel) hud.ShowFinal(title, sb.ToString());
             MatchCompleted?.Invoke(this);
         }
 

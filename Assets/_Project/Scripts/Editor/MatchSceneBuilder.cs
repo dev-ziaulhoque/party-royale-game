@@ -1,12 +1,10 @@
 using PartyRoyale.Core;
 using PartyRoyale.MiniGames;
 using PartyRoyale.Players;
+using PartyRoyale.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem.UI;
-using UnityEngine.UI;
 using static PartyRoyale.Editor.BuildHelpers;
 
 namespace PartyRoyale.Editor
@@ -61,19 +59,45 @@ namespace PartyRoyale.Editor
 
         static void BuildScene(string name, GameMode mode, MiniGameId[] rounds)
         {
-            ConfigAssetBuilder.CreateDefaults();
-            var configs = AssetDatabase.LoadAssetAtPath<GameConfigs>(ConfigAssetBuilder.Folder + "/GameConfigs.asset");
-            var circle = EnsureShapeSprite("circle", 128, true);
-            var square = EnsureShapeSprite("square", 8, false);
-            var mat = UnlitSpriteMaterial();
+            var configs = PrepareAssets(out var circle, out var square, out var mat);
 
             // Open the new scene first: opening a scene can unload assets we just referenced.
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             BuildPrefabs(circle, square, mat, configs);
+
+            var canvas = UiBuilder.Canvas("MatchHUD");
+            var hud = MatchHudBuilder.Build(UiBuilder.SafeRoot(canvas.transform), withQuit: true);
+            UiBuilder.EventSystem();
+
+            var mc = BuildWorld(configs, circle, square, mat, hud);
+            mc.mode = mode;
+            mc.customRounds = rounds;
+            mc.customTeamSize = 1;
+
+            string path = $"{SceneDir}/{name}.unity";
+            EditorSceneManager.SaveScene(scene, path);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[PartyRoyale] Built " + path);
+        }
+
+        /// <summary>Configs, shape sprites, unlit material and the UI theme (with UiKit.T set).</summary>
+        public static GameConfigs PrepareAssets(out Sprite circle, out Sprite square, out Material mat)
+        {
+            ConfigAssetBuilder.CreateDefaults();
+            circle = EnsureShapeSprite("circle", 128, true);
+            square = EnsureShapeSprite("square", 8, false);
+            mat = UnlitSpriteMaterial();
+            UiBuilder.EnsureTheme(circle, square);
+            return AssetDatabase.LoadAssetAtPath<GameConfigs>(ConfigAssetBuilder.Folder + "/GameConfigs.asset");
+        }
+
+        /// <summary>Camera, shared input/particles, the three mini-game roots and a MatchController bound to <paramref name="hud"/>.
+        /// Call after <see cref="BuildPrefabs"/> in a freshly opened scene.</summary>
+        public static MatchController BuildWorld(GameConfigs configs, Sprite circle, Sprite square, Material mat, MatchHud hud)
+        {
             var playerPrefab = AssetDatabase.LoadAssetAtPath<ArenaPlayerView>(ArenaPrefabDir + "/Player.prefab");
             var botPrefab = AssetDatabase.LoadAssetAtPath<ArenaPlayerView>(ArenaPrefabDir + "/Bot.prefab");
 
-            // Camera
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
             camGo.transform.position = new Vector3(0f, 0f, -10f);
             var cam = camGo.AddComponent<Camera>();
@@ -85,7 +109,6 @@ namespace PartyRoyale.Editor
             fit.fieldHeight = H;
             fit.pixelsPerUnit = Ppu;
 
-            // Shared input and particles
             var shared = new GameObject("Shared");
             var controller = shared.AddComponent<PlayerController>();
             SetField(controller, "worldCamera", cam);
@@ -105,12 +128,6 @@ namespace PartyRoyale.Editor
                 g.pixelsPerUnit = Ppu;
             }
 
-            var hud = BuildHud(square);
-
-            var es = new GameObject("EventSystem");
-            es.AddComponent<EventSystem>();
-            es.AddComponent<InputSystemUIInputModule>();
-
             var mc = new GameObject("MatchController").AddComponent<MatchController>();
             mc.configs = configs;
             mc.arena = arena;
@@ -118,18 +135,11 @@ namespace PartyRoyale.Editor
             mc.bazar = bazar;
             mc.hud = hud;
             mc.particles = particles;
-            mc.mode = mode;
-            mc.customRounds = rounds;
-            mc.customTeamSize = 1;
-
-            string path = $"{SceneDir}/{name}.unity";
-            EditorSceneManager.SaveScene(scene, path);
-            AssetDatabase.SaveAssets();
-            Debug.Log("[PartyRoyale] Built " + path);
+            return mc;
         }
 
         // ---------------- prefabs ----------------
-        static void BuildPrefabs(Sprite circle, Sprite square, Material mat, GameConfigs configs)
+        public static void BuildPrefabs(Sprite circle, Sprite square, Material mat, GameConfigs configs)
         {
             SavePrefab<ArenaPlayerView>(BuildPlayer("Player", circle, mat), ArenaPrefabDir, "Player");
             SavePrefab<ArenaPlayerView>(BuildPlayer("Bot", circle, mat), ArenaPrefabDir, "Bot");
@@ -360,107 +370,6 @@ namespace PartyRoyale.Editor
             game.topLine = top;
             game.dynamicRoot = dyn;
             return game;
-        }
-
-        // ---------------- HUD ----------------
-        static MatchHud BuildHud(Sprite square)
-        {
-            var canvasGo = new GameObject("MatchHUD");
-            var canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = canvasGo.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080f, 1920f);
-            scaler.matchWidthOrHeight = 0.5f;
-            canvasGo.AddComponent<GraphicRaycaster>();
-            var hud = canvasGo.AddComponent<MatchHud>();
-            var t = canvasGo.transform;
-
-            var top = Rect(t, "TopBar", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(-60f, 90f));
-            hud.roundText = Label(top, "Round", "Round 1/3", 38, TextAnchor.MiddleLeft, Ink);
-            hud.statText = Label(top, "Stat", "", 38, TextAnchor.MiddleCenter, Ink);
-            hud.timeText = Label(top, "Time", "", 42, TextAnchor.MiddleRight, Ink);
-
-            // Boost button (bottom band, matches PlayerController.ignoreBottomFraction).
-            var boostRt = Rect(t, "Boost", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(620f, 170f));
-            var boostBg = boostRt.gameObject.AddComponent<Image>();
-            boostBg.sprite = square;
-            boostBg.color = Ink;
-            hud.boostButton = boostRt.gameObject.AddComponent<Button>();
-            hud.boostButton.targetGraphic = boostBg;
-            var fill = Panel(boostRt, "Fill", square, new Color(Gold.r, Gold.g, Gold.b, 0.9f));
-            fill.type = Image.Type.Filled;
-            fill.fillMethod = Image.FillMethod.Horizontal;
-            fill.fillAmount = 1f;
-            fill.raycastTarget = false;
-            hud.boostFill = fill;
-            Label(boostRt, "Label", "Boost", 60, TextAnchor.MiddleCenter, Color.white);
-
-            var dim = new Color(Ink.r, Ink.g, Ink.b, 0.88f);
-
-            // Intro
-            var intro = Overlay(t, "Intro", square, dim, new Vector2(900f, 900f));
-            hud.introPanel = intro.gameObject;
-            hud.introRound = Placed(Label(intro, "Round", "Round 1/3", 40, TextAnchor.MiddleCenter, Color.white), 0f, 330f, 100f);
-            hud.introTitle = Placed(Label(intro, "Title", "", 76, TextAnchor.MiddleCenter, Color.white), 0f, 220f, 120f);
-            hud.introTip = Placed(Label(intro, "Tip", "", 40, TextAnchor.MiddleCenter, Color.white), 0f, 70f, 160f);
-            hud.introCount = Placed(Label(intro, "Count", "3", 200, TextAnchor.MiddleCenter, Gold), 0f, -200f, 260f);
-
-            // Round result
-            var result = Overlay(t, "RoundResult", square, dim, new Vector2(940f, 1300f));
-            hud.resultPanel = result.gameObject;
-            hud.resultHeader = Placed(Label(result, "Header", "", 36, TextAnchor.MiddleCenter, Color.white), 0f, 580f, 80f);
-            hud.resultTitle = Placed(Label(result, "Title", "", 62, TextAnchor.MiddleCenter, Gold), 0f, 490f, 100f);
-            hud.resultRows = Placed(Label(result, "Rows", "", 42, TextAnchor.UpperLeft, Color.white), 0f, 0f, 820f, 60f);
-            var next = MakeButton(result, "Next", square, Gold, new Vector2(0f, 70f), new Vector2(560f, 130f), "Next round", out hud.nextLabel);
-            hud.nextButton = next;
-
-            // Final
-            var final = Overlay(t, "Final", square, dim, new Vector2(940f, 1400f));
-            hud.finalPanel = final.gameObject;
-            hud.finalTitle = Placed(Label(final, "Title", "", 80, TextAnchor.MiddleCenter, Gold), 0f, 590f, 120f);
-            hud.finalList = Placed(Label(final, "List", "", 42, TextAnchor.UpperLeft, Color.white), 0f, 20f, 980f, 60f);
-            hud.againButton = MakeButton(final, "PlayAgain", square, Gold, new Vector2(0f, 70f), new Vector2(560f, 130f), "Play again", out _);
-
-            intro.gameObject.SetActive(false);
-            result.gameObject.SetActive(false);
-            final.gameObject.SetActive(false);
-            return hud;
-        }
-
-        static RectTransform Overlay(Transform parent, string name, Sprite square, Color color, Vector2 size)
-        {
-            var img = Panel(parent, name, square, color);
-            var rt = (RectTransform)img.transform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = size;
-            return rt;
-        }
-
-        /// <summary>Positions a stretched label as a horizontal band centred at y, height h, with side padding.</summary>
-        static Text Placed(Text label, float x, float y, float h, float pad = 40f)
-        {
-            var rt = (RectTransform)label.transform;
-            rt.anchorMin = new Vector2(0f, 0.5f);
-            rt.anchorMax = new Vector2(1f, 0.5f);
-            rt.pivot = new Vector2(0.5f, 0.5f);
-            rt.sizeDelta = new Vector2(-2f * pad, h);
-            rt.anchoredPosition = new Vector2(x, y);
-            label.horizontalOverflow = HorizontalWrapMode.Wrap;
-            label.verticalOverflow = VerticalWrapMode.Overflow;
-            return label;
-        }
-
-        static Button MakeButton(Transform parent, string name, Sprite square, Color color, Vector2 bottomOffset, Vector2 size, string text, out Text label)
-        {
-            var rt = Rect(parent, name, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), bottomOffset, size);
-            var bg = rt.gameObject.AddComponent<Image>();
-            bg.sprite = square;
-            bg.color = color;
-            var b = rt.gameObject.AddComponent<Button>();
-            b.targetGraphic = bg;
-            label = Label(rt, "Label", text, 50, TextAnchor.MiddleCenter, Ink);
-            return b;
         }
     }
 }

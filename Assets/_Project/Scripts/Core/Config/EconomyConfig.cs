@@ -62,6 +62,14 @@ namespace PartyRoyale.Core
         /// <summary>Gem pack sizes. Prices come from Google Play in Phase 7.</summary>
         public int[] gemPacks = { 20, 60, 150 };
 
+        [Header("Season banner")]
+        [Tooltip("Localization key of the season name.")]
+        public string seasonNameKey = "season";
+        [Tooltip("Featured mini-game shown on the Home banner (prototype: Bazar rush).")]
+        public MiniGameId seasonFeatured = MiniGameId.Bazar;
+        [Tooltip("Last day of the season, yyyy-MM-dd (local). Home shows the days left.")]
+        public string seasonEndDate = "2026-12-24";
+
         [Header("Season pass (tier n unlocks at level n)")]
         public int premiumPassGems = 50;
         public PassTierDef[] passTiers =
