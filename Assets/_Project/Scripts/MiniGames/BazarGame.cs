@@ -45,6 +45,7 @@ namespace PartyRoyale.MiniGames
         readonly System.Text.StringBuilder sb = new System.Text.StringBuilder(64);
 
         public BazarSim Sim => sim;
+        public override INetSim NetSim => sim;
         public override string Title => "game.bazar";
         public override string Tip => "tip.bazar";
         public override float MaxTime => config.maxTime;
@@ -57,6 +58,7 @@ namespace PartyRoyale.MiniGames
         public override void Begin(PlayerInfo[] players, int seed)
         {
             Stop();
+            ResetNet();
             roster = players;
             space = new FieldSpace(BazarSim.FieldWidth, BazarSim.FieldHeight, pixelsPerUnit);
             FindLocal(players);
@@ -90,7 +92,7 @@ namespace PartyRoyale.MiniGames
         public override bool Boost()
         {
             if (!IsRunning || LocalIndex < 0 || sim.Players[LocalIndex].Cooldown > 0f) return false;
-            sim.QueueBoost(LocalIndex);
+            if (Role == NetRole.Client) QueueClientBoost(); else sim.QueueBoost(LocalIndex);
             return true;
         }
 
@@ -99,6 +101,13 @@ namespace PartyRoyale.MiniGames
             if (sim == null) return;
             StepPops(Time.deltaTime);
             if (!IsRunning) return;
+
+            if (Role == NetRole.Client)
+            {
+                if (PullState()) Effects();
+                Render();
+                return;
+            }
 
             if (LocalIndex >= 0 && localController != null)
             {
@@ -111,6 +120,7 @@ namespace PartyRoyale.MiniGames
                 if (localController.ConsumeBoost()) Boost();
             }
 
+            ApplyRemoteInputs();
             RunTicks(ref accumulator, stepFn);
             Render();
             if (sim.IsDone)
@@ -123,6 +133,13 @@ namespace PartyRoyale.MiniGames
         bool StepOnce()
         {
             sim.Step();
+            Effects();
+            PublishState();
+            return sim.IsDone;
+        }
+
+        void Effects()
+        {
             for (int e = 0; e < sim.PickupCount; e++)
             {
                 var ev = sim.Pickups[e];
@@ -142,7 +159,6 @@ namespace PartyRoyale.MiniGames
                             Options.TrailColor, 0.45f, space.Length(7f));
                 }
             }
-            return sim.IsDone;
         }
 
         void Render()

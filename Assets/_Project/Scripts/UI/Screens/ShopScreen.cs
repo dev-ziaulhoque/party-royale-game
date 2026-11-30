@@ -28,7 +28,8 @@ namespace PartyRoyale.UI
                 var t = (Tab)i;
                 tabs[i].onClick.AddListener(() => { tab = t; message.text = ""; Refresh(); });
             }
-            App.Economy.Changed += () => { if (Visible) Refresh(); };
+            App.ServicesChanged += () => { if (Visible) Refresh(); };
+            App.Local.Changed += () => { if (Visible) Refresh(); };
         }
 
         public override void OnShow()

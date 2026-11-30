@@ -5,6 +5,9 @@ using UnityEngine;
 
 namespace PartyRoyale.MiniGames
 {
+    /// <summary>Offline: simulate locally. Host: simulate and publish state. Client: only display imported state.</summary>
+    public enum NetRole { Offline, Host, Client }
+
     /// <summary>Player settings and shared scene objects every mini-game needs.</summary>
     public struct MiniGameOptions
     {
@@ -49,6 +52,76 @@ namespace PartyRoyale.MiniGames
 
         public MiniGameOptions Options { get; set; } = MiniGameOptions.Default;
 
+        // ---------- networking (host-authoritative state sync) ----------
+        public NetRole Role { get; set; } = NetRole.Offline;
+        /// <summary>The simulation as a net-syncable object (null before Begin).</summary>
+        public abstract INetSim NetSim { get; }
+        /// <summary>Host: raised every <see cref="StateEveryTicks"/> ticks with the exported state.</summary>
+        public Action<float[], int> StateReady;
+        public int StateEveryTicks = 2;
+
+        float[] netBuf, pendingBuf;
+        bool netPending, clientBoost;
+        int netTick;
+        SeatInput[] remote;
+
+        /// <summary>Client: latest state from the host; applied on the next frame.</summary>
+        public void ReceiveState(float[] src)
+        {
+            var sim = NetSim;
+            if (sim == null || src.Length != sim.StateSize) return;
+            if (pendingBuf == null || pendingBuf.Length != src.Length) pendingBuf = new float[src.Length];
+            Array.Copy(src, pendingBuf, src.Length);
+            netPending = true;
+        }
+
+        /// <summary>Client: imports the pending state. Returns true if the sim changed (its events are valid).</summary>
+        protected bool PullState()
+        {
+            if (!netPending || NetSim == null) return false;
+            netPending = false;
+            NetSim.ImportState(pendingBuf);
+            return true;
+        }
+
+        /// <summary>Host: call after each sim step.</summary>
+        protected void PublishState()
+        {
+            if (Role != NetRole.Host || StateReady == null || NetSim == null) return;
+            if (++netTick % Mathf.Max(1, StateEveryTicks) != 0) return;
+            var sim = NetSim;
+            if (netBuf == null || netBuf.Length != sim.StateSize) netBuf = new float[sim.StateSize];
+            sim.ExportState(netBuf);
+            StateReady(netBuf, netBuf.Length);
+        }
+
+        /// <summary>Host: latest input of a remote human seat.</summary>
+        public void SetRemoteInput(int seat, SeatInput input)
+        {
+            if (remote == null || seat >= remote.Length) Array.Resize(ref remote, Mathf.Max(8, seat + 1));
+            bool boost = remote[seat].Boost || input.Boost; // a boost press is never lost between frames
+            remote[seat] = input;
+            remote[seat].Boost = boost;
+        }
+
+        /// <summary>Host: feeds stored remote inputs to the sim once per frame.</summary>
+        protected void ApplyRemoteInputs()
+        {
+            var sim = NetSim;
+            if (remote == null || sim == null) return;
+            for (int i = 0; i < remote.Length; i++)
+            {
+                if (!remote[i].HasTarget && !remote[i].Boost) continue;
+                sim.ApplyInput(i, remote[i], Options.Sensitivity);
+                remote[i].Boost = false;
+            }
+        }
+
+        /// <summary>Client: a Boost press waiting to be sent to the host.</summary>
+        public bool ConsumeClientBoost() { bool b = clientBoost; clientBoost = false; return b; }
+        protected void QueueClientBoost() => clientBoost = true;
+        protected void ResetNet() { netPending = false; clientBoost = false; netTick = 0; remote = null; }
+
         /// <summary>True while simulating (between Play and the round ending or Stop).</summary>
         public bool IsRunning { get; protected set; }
 
@@ -57,6 +130,8 @@ namespace PartyRoyale.MiniGames
 
         /// <summary>Sets up a round for these seats and draws it; does not start moving until <see cref="Play"/>.</summary>
         public abstract void Begin(PlayerInfo[] players, int seed);
+        /// <summary>Hands one seat to the bot brain (disconnect takeover). Host only.</summary>
+        public void SetSeatBot(int seat) { if (NetSim != null) NetSim.SetBot(seat, true); }
         public virtual void Play() => IsRunning = true;
         public abstract bool IsDone();
         /// <summary>Player indices, best to worst.</summary>

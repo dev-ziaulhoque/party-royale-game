@@ -21,9 +21,32 @@ namespace PartyRoyale.Core
         public event Action SettingsChanged;
         public event Action FriendsChanged;
 
-        // ---------- friends (offline: your code + codes you added, pending until Phase 6) ----------
+        public LocalEconomyService(EconomyConfig config, ISaveStore store, IClock clock)
+        {
+            this.config = config ? config : throw new ArgumentNullException(nameof(config));
+            this.store = store ?? throw new ArgumentNullException(nameof(store));
+            this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
+            data = Load();
+            if (needsSave) { needsSave = false; Persist(); }
+        }
+
+        /// <summary>Set when loading had to create data that must be kept (e.g. a new friend code).</summary>
+        bool needsSave;
+
+        // ---------- friends (offline: your code + codes you added, pending until online) ----------
         public string MyFriendCode => P.friendCode;
-        public IReadOnlyList<string> FriendCodes => P.friendCodes;
+
+        public IReadOnlyList<FriendEntry> Friends
+        {
+            get
+            {
+                var list = new List<FriendEntry>(P.friendCodes.Count);
+                foreach (var code in P.friendCodes) list.Add(new FriendEntry { Code = code, Name = "P-" + code, Pending = true });
+                return list;
+            }
+        }
+
+        public Task<FriendAddResult> AddFriendAsync(string input) => Task.FromResult(AddFriend(input));
 
         public FriendAddResult AddFriend(string input)
         {
@@ -37,17 +60,16 @@ namespace PartyRoyale.Core
             return FriendAddResult.Added;
         }
 
-        public LocalEconomyService(EconomyConfig config, ISaveStore store, IClock clock)
+        /// <summary>Replaces the whole profile (used by the online service to mirror the server's copy).</summary>
+        public void ReplaceProfile(PlayerProfile profile)
         {
-            this.config = config ? config : throw new ArgumentNullException(nameof(config));
-            this.store = store ?? throw new ArgumentNullException(nameof(store));
-            this.clock = clock ?? throw new ArgumentNullException(nameof(clock));
-            data = Load();
-            if (needsSave) { needsSave = false; Persist(); }
+            data.profile = profile ?? NewProfile();
+            Repair(data);
+            Persist();
+            Changed?.Invoke();
         }
 
-        /// <summary>Set when loading had to create data that must be kept (e.g. a new friend code).</summary>
-        bool needsSave;
+        public PlayerProfile ProfileSnapshot => P;
 
         PlayerProfile P => data.profile;
         string Today => clock.Now.ToString("yyyy-MM-dd");

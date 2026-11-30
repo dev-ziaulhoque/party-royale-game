@@ -75,6 +75,14 @@ namespace PartyRoyale.Core
             Set(MatchState.Intro);
         }
 
+        /// <summary>Restarts the current round (host left, seat takeover) without touching scores.</summary>
+        public void RestartRound()
+        {
+            if (State != MatchState.Intro && State != MatchState.Playing)
+                throw new InvalidOperationException($"Cannot restart a round from {State}");
+            Set(MatchState.Intro);
+        }
+
         /// <summary>Back to Lobby with a fresh scoreboard ("Play again").</summary>
         public void Reset()
         {

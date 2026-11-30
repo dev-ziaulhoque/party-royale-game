@@ -38,7 +38,8 @@ namespace PartyRoyale.UI
             dailyButton.onClick.AddListener(ClaimDaily);
             adButton.onClick.AddListener(WatchAd);
             adOverlay.SetActive(false);
-            App.Economy.Changed += () => { if (Visible) Refresh(); };
+            App.ServicesChanged += () => { if (Visible) Refresh(); };
+            App.Local.Changed += () => { if (Visible) Refresh(); };
         }
 
         public override void OnShow()
@@ -92,7 +93,7 @@ namespace PartyRoyale.UI
 
         void Refresh()
         {
-            var eco = App.Economy;
+            var eco = App.Eco;
             var cfg = App.configs.economy;
             var skin = cfg.Find(CosmeticKind.Skin, eco.EquippedSkin);
             if (skin != null && ColorUtility.TryParseHtmlString(skin.colorHex, out var c)) avatar.color = c;
@@ -105,7 +106,7 @@ namespace PartyRoyale.UI
 
             seasonName.text = L(cfg.seasonNameKey);
             seasonTitle.text = L(Localization.MiniGameKey(cfg.seasonFeatured));
-            int days = eco.SeasonDaysLeft;
+            int days = App.Local.SeasonDaysLeft;
             seasonEnds.text = days > 0 ? L("home.seasonEnds", days) : L("home.seasonLastDay");
 
             dailyTitle.text = L("daily");

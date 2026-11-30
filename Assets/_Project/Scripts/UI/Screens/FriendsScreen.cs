@@ -30,12 +30,12 @@ namespace PartyRoyale.UI
             });
             shareButton.onClick.AddListener(() =>
             {
-                Debug.Log("[PartyRoyale] Share-profile stub (Phase 6 share sheet)");
-                App.Toast(L("friends.shareSoon"));
+                App.ShareInvite(null);
             });
             addButton.onClick.AddListener(Add);
             codeInput.onValueChanged.AddListener(_ => message.text = "");
-            App.Friends.FriendsChanged += () => { if (Visible) Refresh(); };
+            App.Local.FriendsChanged += () => { if (Visible) Refresh(); };
+            App.ServicesChanged += () => { if (Visible) Refresh(); };
         }
 
         public override void OnShow()
@@ -44,12 +44,16 @@ namespace PartyRoyale.UI
             Refresh();
         }
 
-        public void Add()
+        public async void Add()
         {
-            var r = App.Friends.AddFriend(codeInput.text);
+            addButton.interactable = false;
+            var r = await App.Friends.AddFriendAsync(codeInput.text);
+            addButton.interactable = true;
             message.text = r == FriendAddResult.Added ? L("friends.added")
                 : r == FriendAddResult.AlreadyAdded ? L("friends.already")
                 : r == FriendAddResult.IsYou ? L("friends.isYou")
+                : r == FriendAddResult.NotFound ? L("friends.notFound")
+                : r == FriendAddResult.Offline ? L("friends.offline")
                 : L("friends.invalid");
             if (r == FriendAddResult.Added) codeInput.text = "";
         }
@@ -64,27 +68,28 @@ namespace PartyRoyale.UI
             ((TextMeshProUGUI)codeInput.placeholder).text = L("friends.placeholder");
 
             for (int i = list.childCount - 1; i >= 0; i--) Destroy(list.GetChild(i).gameObject);
-            var codes = App.Friends.FriendCodes;
-            if (codes.Count == 0)
+            var friends = App.Friends.Friends;
+            if (friends.Count == 0)
             {
                 var empty = Txt(list, L("friends.empty"), 14f, T.muted, TextAlignmentOptions.Center);
                 Size(empty, -1, 40f);
                 return;
             }
-            foreach (var code in codes)
+            foreach (var f in friends)
             {
-                var row = Box(list, "Friend " + code, T.card);
+                var row = Box(list, "Friend " + f.Code, T.card);
                 H(row, 10f, 8f);
                 Size(row, -1, 56f);
                 Circle(row.transform, "Avatar", T.muted, 36f);
                 var col = Node(row.transform, "Info");
                 V(col, 0f);
                 Size(col, -1, -1, 1f);
-                Txt(col, "P-" + code, 16f, T.ink, TextAlignmentOptions.Left, true);
-                Txt(col, L("friends.pending"), 12f, T.muted);
+                Txt(col, f.Name, 16f, T.ink, TextAlignmentOptions.Left, true);
+                Txt(col, f.Pending ? L("friends.pending") : L("friends.code", f.Code), 12f, T.muted);
                 var invite = Btn(row.transform, L("friends.invite"), ButtonStyle.Normal, out _);
                 Size(invite, 80f, 44f);
-                invite.interactable = false;
+                invite.interactable = !f.Pending;
+                invite.onClick.AddListener(() => App.ShareInvite(null));
             }
         }
 

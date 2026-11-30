@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Party Royale</title>
+<style>body{font-family:system-ui,sans-serif;background:#E9EFEC;color:#14232B;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center;margin:0}
+a{display:inline-block;margin-top:16px;padding:14px 28px;background:#0E8C6B;color:#fff;border-radius:14px;text-decoration:none;font-weight:600}</style></head>
+<body><main><h1>Party Royale</h1><p id="msg">Join your friends in a room.</p>
+<a id="play" href="https://play.google.com/store/apps/details?id=YOUR_PACKAGE_NAME">Get the game</a></main>
+<script>
+// /j/BD-1234 : if the app is not installed, Android opens this page. Send the room code through the Play referrer.
+var m=location.pathname.match(/\/j\/([A-Za-z]{2}-\d{4})/);
+if(m){document.getElementById('msg').textContent='Room '+m[1].toUpperCase()+' is waiting for you.';
+document.getElementById('play').href='https://play.google.com/store/apps/details?id=YOUR_PACKAGE_NAME&referrer='+encodeURIComponent('room='+m[1].toUpperCase());}
+</script></body></html>

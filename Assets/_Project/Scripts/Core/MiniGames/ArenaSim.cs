@@ -324,7 +324,7 @@ namespace PartyRoyale.Core
         {
             EventCount = 0;
             Time = b[0]; Radius = b[1]; HazardActive = b[2] > 0.5f; HazardX = b[3];
-            HazardY = b[4]; HazardDir = b[5] >= 0f ? 1 : -1; HazardWarn = b[6]; nextHazard = b[7];
+            HazardY = b[4]; HazardDir = (int)b[5]; HazardWarn = b[6]; nextHazard = b[7];
             for (int i = 0; i < Bodies.Length; i++)
             {
                 int k = GlobalFloats + i * BodyFloats;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Threading.Tasks;
 
 namespace PartyRoyale.Core
 {
@@ -12,15 +13,38 @@ namespace PartyRoyale.Core
         event Action SettingsChanged;
     }
 
-    public enum FriendAddResult { Added, InvalidCode, AlreadyAdded, IsYou }
+    public enum FriendAddResult { Added, InvalidCode, AlreadyAdded, IsYou, NotFound, Offline }
 
-    /// <summary>Friend codes. Offline it only stores codes; Phase 6 resolves them to accounts.</summary>
+    public struct FriendEntry
+    {
+        public string Code;
+        public string Name;
+        /// <summary>True while offline: the code is stored but not yet resolved to a player.</summary>
+        public bool Pending;
+    }
+
+    /// <summary>Friend codes and the friend list (offline: pending codes; online: Firestore, Phase 6).</summary>
     public interface IFriendsService
     {
         string MyFriendCode { get; }
-        IReadOnlyList<string> FriendCodes { get; }
-        FriendAddResult AddFriend(string code);
+        IReadOnlyList<FriendEntry> Friends { get; }
+        Task<FriendAddResult> AddFriendAsync(string code);
         event Action FriendsChanged;
+    }
+
+    /// <summary>Sign-in state. Guest first; Google/Facebook link the same account so progress follows the player.</summary>
+    public interface IAuthService
+    {
+        bool SignedIn { get; }
+        bool IsGuest { get; }
+        string UserId { get; }
+        Task<bool> SignInGuestAsync();
+        /// <summary>Links a Facebook access token (from the Facebook SDK) to the current account.</summary>
+        Task<bool> LinkFacebookAsync(string accessToken);
+        /// <summary>Links a Google ID token to the current account.</summary>
+        Task<bool> LinkGoogleAsync(string idToken);
+        /// <summary>Deletes the server data and the account (Play policy).</summary>
+        Task<bool> DeleteAccountAsync();
     }
 
     public static class SeasonClock
@@ -32,5 +56,11 @@ namespace PartyRoyale.Core
                 return 0;
             return Math.Max(0, (end.Date - now.Date).Days);
         }
+    }
+
+    /// <summary>Clock in Bangladesh time (UTC+6), the server's day boundary for daily rewards and quests.</summary>
+    public sealed class DhakaClock : IClock
+    {
+        public DateTime Now => DateTime.UtcNow.AddHours(6);
     }
 }

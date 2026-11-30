@@ -55,7 +55,10 @@ namespace PartyRoyale.Tests
             Assert.AreEqual(FriendAddResult.Added, svc.AddFriend(" ab12cd "));
             Assert.AreEqual(FriendAddResult.AlreadyAdded, svc.AddFriend("AB12CD"));
             Assert.AreEqual(1, changed);
-            CollectionAssert.AreEqual(new[] { "AB12CD" }, new LocalEconomyService(config, store, clock).FriendCodes);
+            var again = new LocalEconomyService(config, store, clock);
+            Assert.AreEqual(1, again.Friends.Count);
+            Assert.AreEqual("AB12CD", again.Friends[0].Code);
+            Assert.IsTrue(again.Friends[0].Pending);
         }
 
         [Test]
@@ -79,7 +82,7 @@ namespace PartyRoyale.Tests
             var s = new LocalEconomyService(config, store, clock);
             Assert.AreEqual(999, s.Coins);
             Assert.IsTrue(FriendCode.IsValid(s.MyFriendCode));
-            Assert.AreEqual(0, s.FriendCodes.Count);
+            Assert.AreEqual(0, s.Friends.Count);
             Assert.IsTrue(s.Owns(CosmeticKind.Skin, "nila"));
         }
     }

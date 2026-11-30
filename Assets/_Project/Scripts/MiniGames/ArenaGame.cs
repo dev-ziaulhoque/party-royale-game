@@ -33,6 +33,7 @@ namespace PartyRoyale.MiniGames
         string rickshawLabel = "! rickshaw";
 
         public ArenaSim Sim => sim;
+        public override INetSim NetSim => sim;
         public override string Title => "game.arena";
         public override string Tip => "tip.arena";
         public override float MaxTime => config.maxTime;
@@ -44,6 +45,7 @@ namespace PartyRoyale.MiniGames
         public override void Begin(PlayerInfo[] players, int seed)
         {
             Stop();
+            ResetNet();
             space = new FieldSpace(config.fieldWidth, config.fieldHeight, pixelsPerUnit);
             FindLocal(players);
             int n = players.Length;
@@ -82,7 +84,7 @@ namespace PartyRoyale.MiniGames
             if (!IsRunning || LocalIndex < 0) return false;
             ref var p = ref sim.Bodies[LocalIndex];
             if (!p.Alive || p.Cooldown > 0f) return false;
-            sim.QueueBoost(LocalIndex);
+            if (Role == NetRole.Client) QueueClientBoost(); else sim.QueueBoost(LocalIndex);
             return true;
         }
 
@@ -96,6 +98,13 @@ namespace PartyRoyale.MiniGames
         {
             if (!IsRunning) return;
 
+            if (Role == NetRole.Client)
+            {
+                if (PullState()) HandleEvents();
+                Render();
+                return;
+            }
+
             if (LocalIndex >= 0 && localController != null)
             {
                 if (localController.HasTarget)
@@ -107,6 +116,7 @@ namespace PartyRoyale.MiniGames
                 if (localController.ConsumeBoost()) Boost();
             }
 
+            ApplyRemoteInputs();
             RunTicks(ref accumulator, stepFn);
             Render();
             if (sim.IsDone)
@@ -121,6 +131,7 @@ namespace PartyRoyale.MiniGames
         {
             sim.Step();
             HandleEvents();
+            PublishState();
             return sim.IsDone;
         }
 

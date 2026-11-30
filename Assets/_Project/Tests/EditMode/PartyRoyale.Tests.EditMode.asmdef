@@ -5,7 +5,10 @@
         "PartyRoyale.Core",
         "PartyRoyale.Editor",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "PartyRoyale.Net",
+        "PartyRoyale.MiniGames",
+        "PartyRoyale.Players"
     ],
     "includePlatforms": [
         "Editor"

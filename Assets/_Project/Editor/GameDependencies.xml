@@ -1,0 +1,10 @@
+<dependencies>
+  <!-- Play Install Referrer (deferred deep links); resolved by External Dependency Manager. -->
+  <androidPackages>
+    <androidPackage spec="com.android.installreferrer:installreferrer:2.2">
+      <repositories>
+        <repository>https://maven.google.com/</repository>
+      </repositories>
+    </androidPackage>
+  </androidPackages>
+</dependencies>

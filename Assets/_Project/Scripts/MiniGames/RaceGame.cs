@@ -44,6 +44,7 @@ namespace PartyRoyale.MiniGames
         SpriteRenderer localDotRing;
 
         public RaceSim Sim => sim;
+        public override INetSim NetSim => sim;
         public override string Title => "game.race";
         public override string Tip => "tip.race";
         public override float MaxTime => config.maxTime;
@@ -55,6 +56,7 @@ namespace PartyRoyale.MiniGames
         public override void Begin(PlayerInfo[] players, int seed)
         {
             Stop();
+            ResetNet();
             space = new FieldSpace(W, H, pixelsPerUnit);
             FindLocal(players);
             viewIndex = LocalIndex >= 0 ? LocalIndex : 0;
@@ -88,19 +90,26 @@ namespace PartyRoyale.MiniGames
         public override bool Boost()
         {
             if (!IsRunning || LocalIndex < 0 || sim.Runners[LocalIndex].Cooldown > 0f) return false;
-            sim.QueueBoost(LocalIndex);
+            if (Role == NetRole.Client) QueueClientBoost(); else sim.QueueBoost(LocalIndex);
             return true;
         }
 
         void Update()
         {
             if (!IsRunning) return;
+            if (Role == NetRole.Client)
+            {
+                if (PullState()) Effects();
+                Render();
+                return;
+            }
             if (LocalIndex >= 0 && localController != null)
             {
                 if (localController.HasTarget) pointerLane = space.ToFieldX(localController.TargetWorld.x) / W;
                 sim.SetHumanLane(LocalIndex, pointerLane);
                 if (localController.ConsumeBoost()) Boost();
             }
+            ApplyRemoteInputs();
             RunTicks(ref accumulator, stepFn);
             Render();
             if (sim.IsDone)
@@ -113,6 +122,14 @@ namespace PartyRoyale.MiniGames
         bool StepOnce()
         {
             sim.Step();
+            Effects();
+            PublishState();
+            return sim.IsDone;
+        }
+
+        /// <summary>Particles for hits and trail from this tick's sim events (host/offline) or the imported state (client).</summary>
+        void Effects()
+        {
             var me = sim.Runners[viewIndex];
             Vector3 at = space.ToWorld(me.Lane * W, H - config.playerRowFromBottom);
             for (int e = 0; e < sim.EventCount; e++)
@@ -128,7 +145,6 @@ namespace PartyRoyale.MiniGames
                 if (UnityEngine.Random.value < chance)
                     particles.Dot(space.ToWorld(me.Lane * W + (UnityEngine.Random.value - 0.5f) * 6f, H - 96f), Options.TrailColor, 0.45f, space.Length(7f));
             }
-            return sim.IsDone;
         }
 
         void Render()

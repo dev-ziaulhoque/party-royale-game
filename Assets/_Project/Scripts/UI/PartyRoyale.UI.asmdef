@@ -7,7 +7,8 @@
         "PartyRoyale.MiniGames",
         "Unity.TextMeshPro",
         "UnityEngine.UI",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "PartyRoyale.Backend"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

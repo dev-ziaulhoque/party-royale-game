@@ -23,6 +23,7 @@ namespace PartyRoyale.Editor
             var arena = GetOrCreate<ArenaConfig>("ArenaConfig");
             var race = GetOrCreate<RaceConfig>("RaceConfig");
             var bazar = GetOrCreate<BazarConfig>("BazarConfig");
+            GetOrCreate<BackendConfig>("BackendConfig");
 
             // New string keys added in code are merged into the existing table (existing text untouched).
             var defaults = ScriptableObject.CreateInstance<LocalizationTable>();

@@ -52,6 +52,13 @@
     "com.unity.modules.vr": "1.0.0",
     "com.unity.modules.wind": "1.0.0",
     "com.unity.modules.xr": "1.0.0",
-    "com.unity.pipeline": "1.0.1"
+    "com.unity.pipeline": "1.0.1",
+    "com.google.external-dependency-manager": "file:GoogleTarballs/com.google.external-dependency-manager-1.2.190.tgz",
+    "com.google.firebase.app": "file:GoogleTarballs/com.google.firebase.app-14.2.0.tgz",
+    "com.google.firebase.auth": "file:GoogleTarballs/com.google.firebase.auth-14.2.0.tgz",
+    "com.google.firebase.firestore": "file:GoogleTarballs/com.google.firebase.firestore-14.2.0.tgz",
+    "com.google.firebase.functions": "file:GoogleTarballs/com.google.firebase.functions-14.2.0.tgz",
+    "com.google.firebase.remote-config": "file:GoogleTarballs/com.google.firebase.remote-config-14.2.0.tgz",
+    "com.google.firebase.app-check": "file:GoogleTarballs/com.google.firebase.app-check-14.2.0.tgz"
   }
 }

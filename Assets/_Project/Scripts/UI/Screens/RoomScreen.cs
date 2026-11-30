@@ -1,4 +1,5 @@
 using System;
+using PartyRoyale.Backend;
 using PartyRoyale.Core;
 using TMPro;
 using UnityEngine;
@@ -64,13 +65,12 @@ namespace PartyRoyale.UI
 
         void Invite(string via)
         {
-            // Stub until Phase 6 (share sheet + App Links).
-            Debug.Log($"[PartyRoyale] Invite stub: via={via} room={code} link={Link}");
-            message.text = L("room.inviteSoon", via);
-            App.Toast(L("room.inviteSoon", via));
+            string pkg = via == "Facebook" ? InviteService.Facebook : via == "Messenger" ? InviteService.Messenger : InviteService.WhatsApp;
+            App.ShareInvite(code, pkg);
+            message.text = Link;
         }
 
-        string Link => $"https://{linkDomain}/j/{code}";
+        string Link => App.Invites.LinkFor(code);
 
         void CopyLink()
         {

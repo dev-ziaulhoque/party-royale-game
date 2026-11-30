@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using PartyRoyale.Core;
 using PartyRoyale.UI;
 using TMPro;
 using UnityEditor;
@@ -129,6 +130,7 @@ namespace PartyRoyale.Editor
             app.match = mc;
             app.toast = toast;
             app.fps = fps;
+            app.backend = AssetDatabase.LoadAssetAtPath<BackendConfig>(ConfigAssetBuilder.Folder + "/BackendConfig.asset");
 
             EditorSceneManager.SaveScene(scene, MainScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(MainScenePath, true) };

@@ -5,6 +5,36 @@ using UnityEngine;
 
 namespace PartyRoyale.MiniGames
 {
+    /// <summary>Host side of a networked match: MatchController reports what happened so a transport can broadcast it.</summary>
+    public interface IMatchNet
+    {
+        void RoundBegin(int roundIndex, int seed);
+        void Go(int roundIndex);
+        void State(int roundIndex, float[] state, int count);
+        void RoundEnd(int roundIndex, int[] standings);
+        void MatchEnd();
+    }
+
+    /// <summary>What a network session needs from the local match (implemented by MatchController, faked in tests).</summary>
+    public interface IMatchPeer
+    {
+        void StartMatch(MatchSettings settings, PlayerInfo[] roster, NetRole role, IMatchNet net);
+        void ClientRoundStart(int roundIndex, int seed);
+        void ClientGo();
+        void ClientState(float[] state);
+        void ClientRoundEnd(int[] standings);
+        void ClientMatchEnd();
+        void SetSeatBot(int seat);
+        void ContinueOffline();
+        /// <summary>Host: input of a remote human seat.</summary>
+        void SetRemoteInput(int seat, SeatInput input);
+        /// <summary>Client: the local player's input for this frame (pointer and boost).</summary>
+        SeatInput SampleLocalInput();
+        /// <summary>Floats in the current mini-game's state snapshot (0 when none).</summary>
+        int CurrentStateSize { get; }
+        bool MatchRunning { get; }
+    }
+
     /// <summary>What the Results screen and economy need after a match.</summary>
     public readonly struct MatchSummary
     {
@@ -32,7 +62,7 @@ namespace PartyRoyale.MiniGames
     /// after the last round, Final standings (teams in team modes). Prototype: startMatch, nextRound,
     /// showIntro, frame (intro), endRound, finishMatch.
     /// </summary>
-    public class MatchController : MonoBehaviour
+    public class MatchController : MonoBehaviour, IMatchPeer
     {
         [Header("References")]
         public GameConfigs configs;
@@ -63,12 +93,16 @@ namespace PartyRoyale.MiniGames
         public MatchSummary? Summary { get; private set; }
         public int LocalIndex { get; private set; }
 
+        /// <summary>Offline (default), Host (simulates and broadcasts) or Client (mirrors the host).</summary>
+        public NetRole Role { get; private set; }
+        public IMatchNet Net { get; set; }
         public event Action<MatchController> MatchCompleted;
         /// <summary>The player pressed Quit in the HUD. Without a listener the match restarts.</summary>
         public event Action QuitRequested;
 
         ILocalization loc;
-        LocalEconomyService economy;
+        IEconomyService economy;
+        ISettingsService settingsSvc;
         MiniGameOptions options;
         System.Random seeds;
         float introLeft, advanceLeft;
@@ -92,9 +126,10 @@ namespace PartyRoyale.MiniGames
         }
 
         /// <summary>Use the app's services (shared save file). Without this, a scene creates its own.</summary>
-        public void Configure(LocalEconomyService economyService, ILocalization localization)
+        public void Configure(IEconomyService economyService, ISettingsService settings, ILocalization localization)
         {
             economy = economyService;
+            settingsSvc = settings;
             loc = localization;
         }
 
@@ -119,6 +154,104 @@ namespace PartyRoyale.MiniGames
             if (hud != null) hud.HideAll();
         }
 
+        // ---------------- client mirroring (messages from the host) ----------------
+        /// <summary>Client: the host started a round.</summary>
+        public void ClientRoundStart(int roundIndex, int seed)
+        {
+            if (Flow == null || Role != NetRole.Client) return;
+            if (Flow.State == MatchState.RoundEnd) { Current?.Stop(); if (hud != null) hud.HideRoundResult(); Flow.Advance(); }
+            else if (Flow.State == MatchState.Playing || Flow.State == MatchState.Intro) Flow.RestartRound();
+            BeginRound(seed);
+        }
+
+        /// <summary>Client: the host's countdown ended.</summary>
+        public void ClientGo()
+        {
+            if (Flow == null || Role != NetRole.Client || Flow.State != MatchState.Intro) return;
+            Flow.BeginPlaying();
+            if (hud != null) hud.HideIntro();
+            Current.Play();
+        }
+
+        /// <summary>Client: a state snapshot from the host.</summary>
+        public void ClientState(float[] state)
+        {
+            if (Current != null && Role == NetRole.Client) Current.ReceiveState(state);
+        }
+
+        /// <summary>Client: the host ended the round with these standings.</summary>
+        public void ClientRoundEnd(int[] standings)
+        {
+            if (Flow == null || Role != NetRole.Client || Flow.State != MatchState.Playing) return;
+            Current.Stop();
+            ApplyRoundEnd(Current, standings);
+        }
+
+        /// <summary>Client: the host finished the match.</summary>
+        public void ClientMatchEnd()
+        {
+            if (Flow == null || Role != NetRole.Client) return;
+            if (Flow.State == MatchState.RoundEnd) { Current?.Stop(); if (hud != null) hud.HideRoundResult(); Flow.Advance(); }
+            if (Flow.State == MatchState.Final) ShowFinal();
+        }
+
+        /// <summary>Host: the local copy of a seat becomes a bot (player disconnected for more than the grace period).</summary>
+        public void SetSeatBot(int seat)
+        {
+            if (Players == null || seat < 0 || seat >= Players.Length || Players[seat].IsBot) return;
+            var p = Players[seat];
+            Players[seat] = new PlayerInfo(p.Index, p.Name, p.IsLocal, true, p.Team, p.ColorHex);
+            if (Current != null) Current.SetSeatBot(seat);
+        }
+
+        /// <summary>
+        /// The host left: keep scores, turn every other seat into a bot and restart the current round offline
+        /// ("host quit = restart round", Build Guide section 8).
+        /// </summary>
+        public void ContinueOffline()
+        {
+            if (Flow == null) return;
+            Role = NetRole.Offline;
+            Net = null;
+            for (int i = 0; i < Players.Length; i++)
+                if (!Players[i].IsLocal && !Players[i].IsBot)
+                    Players[i] = new PlayerInfo(i, Players[i].Name, false, true, Players[i].Team, Players[i].ColorHex);
+            seeds = seeds ?? new System.Random(Environment.TickCount);
+            if (Flow.State == MatchState.RoundEnd) return; // the player taps Next as in an offline match
+            if (Flow.State == MatchState.Playing || Flow.State == MatchState.Intro)
+            {
+                if (Current != null) Current.Stop();
+                Flow.RestartRound();
+                BeginRound();
+            }
+        }
+
+        public void SetRemoteInput(int seat, SeatInput input) { if (Current != null) Current.SetRemoteInput(seat, input); }
+
+        public int CurrentStateSize => Current != null && Current.NetSim != null ? Current.NetSim.StateSize : 0;
+        public bool MatchRunning => Flow != null && Flow.State != MatchState.Lobby && Flow.State != MatchState.Final;
+
+        /// <summary>
+        /// Client: samples pointer and boost for the host. Field pixels (340 x 470) map from world units like
+        /// <see cref="FieldSpace"/> (all mini-games share it).
+        /// </summary>
+        public SeatInput SampleLocalInput()
+        {
+            var input = new SeatInput();
+            var c = Current != null ? Current.localController : null;
+            if (c == null) return input;
+            float ppu = Current.pixelsPerUnit;
+            if (c.HasTarget)
+            {
+                input.HasTarget = true;
+                input.TargetX = c.TargetWorld.x * ppu + 170f;
+                input.TargetY = -c.TargetWorld.y * ppu + 235f;
+            }
+            if (c.ConsumeBoost()) Current.Boost();
+            input.Boost = Current.ConsumeClientBoost();
+            return input;
+        }
+
         void OnQuitPressed()
         {
             if (QuitRequested != null) QuitRequested();
@@ -139,12 +272,22 @@ namespace PartyRoyale.MiniGames
         }
 
         /// <summary>Starts a match. Roster defaults to 1 local player + 7 labelled bots, reading look and settings from the save.</summary>
-        public void StartMatch(MatchSettings settings, PlayerInfo[] roster)
+        public void StartMatch(MatchSettings settings, PlayerInfo[] roster) => StartMatch(settings, roster, NetRole.Offline, null);
+
+        /// <summary>Starts a match in a network role. Host: pass the host's roster and its <see cref="IMatchNet"/>. Client: mirrors the host's messages.</summary>
+        public void StartMatch(MatchSettings settings, PlayerInfo[] roster, NetRole role, IMatchNet net)
         {
+            Role = role;
+            Net = net;
             Settings = settings;
-            if (economy == null) economy = new LocalEconomyService(configs.economy, FileSaveStore.Default(), new SystemClock());
+            if (economy == null)
+            {
+                var local = new LocalEconomyService(configs.economy, FileSaveStore.Default(), new SystemClock());
+                economy = local;
+                settingsSvc = local;
+            }
             if (loc == null) loc = new Localization(configs.localization);
-            var st = economy.Settings;
+            var st = settingsSvc.Settings;
             var skin = configs.economy.Find(CosmeticKind.Skin, economy.EquippedSkin);
             var trail = configs.economy.Find(CosmeticKind.Trail, economy.EquippedTrail);
             options = new MiniGameOptions
@@ -166,13 +309,13 @@ namespace PartyRoyale.MiniGames
             Summary = null;
             if (hud != null) hud.HideAll();
             Flow.Start();
-            BeginRound();
+            if (Role != NetRole.Client) BeginRound();
         }
 
         /// <summary>RoundEnd → next round's intro, or the final results after the last round.</summary>
         public void Next()
         {
-            if (Flow == null || Flow.State != MatchState.RoundEnd) return;
+            if (Flow == null || Flow.State != MatchState.RoundEnd || Role == NetRole.Client) return;
             Current.Stop();
             if (hud != null) hud.HideRoundResult();
             Flow.Advance();
@@ -193,14 +336,18 @@ namespace PartyRoyale.MiniGames
             BeginRound();
         }
 
-        void BeginRound()
+        void BeginRound(int forcedSeed = 0)
         {
             HideAllGames();
             particles.Clear();
             Current = GameFor(Flow.CurrentGame);
             Current.gameObject.SetActive(true);
             Current.Options = options;
-            Current.Begin(Players, seeds.Next(1, int.MaxValue));
+            Current.Role = Role;
+            int roundSeed = forcedSeed != 0 ? forcedSeed : seeds.Next(1, int.MaxValue);
+            Current.StateReady = Role == NetRole.Host ? (buf, n) => Net?.State(Flow.RoundIndex, buf, n) : (Action<float[], int>)null;
+            Current.Begin(Players, roundSeed);
+            if (Role == NetRole.Host) Net?.RoundBegin(Flow.RoundIndex, roundSeed);
             introLeft = configs.match.introSeconds;
             lastStatKey = null;
             lastSeconds = -1;
@@ -220,11 +367,12 @@ namespace PartyRoyale.MiniGames
                     introLeft -= Time.deltaTime;
                     int n = Mathf.CeilToInt(introLeft - configs.match.goSeconds);
                     if (hud != null) hud.SetCountdown(n > 0 ? Digit(n) : loc.Get("hud.go"));
-                    if (introLeft <= 0f)
+                    if (introLeft <= 0f && Role != NetRole.Client)
                     {
                         Flow.BeginPlaying();
                         if (hud != null) hud.HideIntro();
                         Current.Play();
+                        if (Role == NetRole.Host) Net?.Go(Flow.RoundIndex);
                     }
                     break;
                 case MatchState.RoundEnd:
@@ -263,6 +411,12 @@ namespace PartyRoyale.MiniGames
         {
             if (Flow == null || Flow.State != MatchState.Playing || game != Current) return;
             var standings = game.Standings();
+            if (Role == NetRole.Host) Net?.RoundEnd(Flow.RoundIndex, standings);
+            ApplyRoundEnd(game, standings);
+        }
+
+        void ApplyRoundEnd(MiniGame game, int[] standings)
+        {
             localItems += game.ItemsCollectedBy(LocalIndex);
             Flow.EndRound(standings);
             advanceLeft = autoAdvanceSeconds;
@@ -326,6 +480,7 @@ namespace PartyRoyale.MiniGames
                 : string.Format(loc.Get(team ? "hud.teamPlace" : "hud.place"), placement);
             Debug.Log($"[PartyRoyale] Final: {title}\n{sb}");
             if (hud != null && showFinalPanel) hud.ShowFinal(title, sb.ToString());
+            if (Role == NetRole.Host) Net?.MatchEnd();
             MatchCompleted?.Invoke(this);
         }
 

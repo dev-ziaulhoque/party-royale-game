@@ -17,6 +17,10 @@ namespace PartyRoyale.Core
         DailyCapReached,
         UnknownItem,
         InvalidInput,
+        /// <summary>Online service could not reach the server (or the server failed).</summary>
+        Offline,
+        /// <summary>Server refused because of too many requests (rate limit).</summary>
+        TooManyRequests,
     }
 
     public enum PassTierState { Locked, PremiumRequired, Claimable, Claimed }

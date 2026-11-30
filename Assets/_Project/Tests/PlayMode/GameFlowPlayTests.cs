@@ -197,7 +197,7 @@ namespace PartyRoyale.Tests
             var app = Object.FindAnyObjectByType<GameApp>();
             var sm = app.screens;
             app.Eco.ClaimDaily().Wait();
-            app.Friends.AddFriend("AB12CD");
+            app.Friends.AddFriendAsync("AB12CD").Wait();
             ScreenId[] order = { ScreenId.Home, ScreenId.Mode, ScreenId.Shop, ScreenId.Pass, ScreenId.Friends, ScreenId.Settings };
             foreach (var id in order)
             {

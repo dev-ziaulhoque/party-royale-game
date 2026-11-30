@@ -24,7 +24,8 @@ namespace PartyRoyale.UI
         {
             base.Init(app);
             premiumButton.onClick.AddListener(UnlockPremium);
-            App.Economy.Changed += () => { if (Visible) Refresh(); };
+            App.ServicesChanged += () => { if (Visible) Refresh(); };
+            App.Local.Changed += () => { if (Visible) Refresh(); };
         }
 
         public override void OnShow()
