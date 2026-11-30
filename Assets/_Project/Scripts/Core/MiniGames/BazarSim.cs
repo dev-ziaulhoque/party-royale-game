@@ -35,7 +35,7 @@ namespace PartyRoyale.Core
     /// Bazar rush, port of prototype mkBazar: keep 13 items on the field, items expire after 9 s,
     /// hilsa +3, mango +1, rotten -2 (score never below 0). Fixed 60 Hz step; no allocations per step.
     /// </summary>
-    public sealed class BazarSim
+    public sealed class BazarSim : INetSim
     {
         public const float TickDt = 1f / 60f;
         public const float FieldWidth = 340f, FieldHeight = 470f;
@@ -193,6 +193,79 @@ namespace PartyRoyale.Core
             }
             return order;
         }
+
+        // ---------- network state sync (INetSim) ----------
+        const int PlayerFloats = 8, ItemFloats = 6;
+        public int StateSize => 1 + Players.Length * PlayerFloats + Items.Length * ItemFloats;
+
+        public void ExportState(float[] b)
+        {
+            b[0] = Time;
+            int k = 1;
+            for (int i = 0; i < Players.Length; i++, k += PlayerFloats)
+            {
+                ref var p = ref Players[i];
+                b[k] = p.X; b[k + 1] = p.Y; b[k + 2] = p.Vx; b[k + 3] = p.Vy;
+                b[k + 4] = p.Score; b[k + 5] = p.Collected; b[k + 6] = p.Boost; b[k + 7] = p.Cooldown;
+            }
+            for (int j = 0; j < Items.Length; j++, k += ItemFloats)
+            {
+                ref var it = ref Items[j];
+                b[k] = it.Active ? 1f : 0f; b[k + 1] = it.X; b[k + 2] = it.Y; b[k + 3] = it.Life;
+                b[k + 4] = (int)it.Type; b[k + 5] = it.Serial;
+            }
+        }
+
+        public void ImportState(float[] b)
+        {
+            PickupCount = 0;
+            Time = b[0];
+            int k = 1;
+            for (int i = 0; i < Players.Length; i++, k += PlayerFloats)
+            {
+                ref var p = ref Players[i];
+                p.X = b[k]; p.Y = b[k + 1]; p.Vx = b[k + 2]; p.Vy = b[k + 3];
+                p.Score = (int)b[k + 4]; p.Collected = (int)b[k + 5]; p.Boost = b[k + 6]; p.Cooldown = b[k + 7];
+            }
+            for (int j = 0; j < Items.Length; j++, k += ItemFloats)
+            {
+                ref var it = ref Items[j];
+                bool wasActive = it.Active;
+                float oldX = it.X, oldY = it.Y, oldLife = it.Life;
+                var oldType = it.Type;
+                int oldSerial = it.Serial;
+                it.Active = b[k] > 0.5f; it.X = b[k + 1]; it.Y = b[k + 2]; it.Life = b[k + 3];
+                it.Type = (BazarItemType)(int)b[k + 4]; it.Value = ValueOf(it.Type); it.Serial = (int)b[k + 5];
+                // An item that vanished (or was replaced) before expiring was picked up: credit the nearest player.
+                if (wasActive && (!it.Active || it.Serial != oldSerial) && oldLife > 0.2f && PickupCount < Pickups.Length)
+                {
+                    int who = NearestPlayer(oldX, oldY);
+                    if (who >= 0)
+                        Pickups[PickupCount++] = new BazarEvent { Player = who, Type = oldType, Value = ValueOf(oldType), X = oldX, Y = oldY };
+                }
+            }
+        }
+
+        int NearestPlayer(float x, float y)
+        {
+            int best = -1;
+            float bestD = (c.pickupRadius * 2.5f) * (c.pickupRadius * 2.5f);
+            for (int i = 0; i < Players.Length; i++)
+            {
+                float dx = Players[i].X - x, dy = Players[i].Y - y, d = dx * dx + dy * dy;
+                if (d < bestD) { bestD = d; best = i; }
+            }
+            return best;
+        }
+
+        public void ApplyInput(int seat, in SeatInput input, int sensitivity)
+        {
+            if (input.HasTarget) { targetX[seat] = input.TargetX; targetY[seat] = input.TargetY; }
+            accel[seat] = AccelForSensitivity(c, sensitivity);
+            if (input.Boost) QueueBoost(seat);
+        }
+
+        public void SetBot(int seat, bool bot) => isBot[seat] = bot;
 
         int Compare(int a, int b)
         {

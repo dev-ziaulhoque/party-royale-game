@@ -28,7 +28,7 @@ namespace PartyRoyale.Core
     /// One <see cref="Step"/> = one prototype frame at 60 fps. No Unity objects, no allocations per step.
     /// Seat order is fixed; humans steer through <see cref="SetHumanInput"/>, bots use <see cref="BotBrain"/>.
     /// </summary>
-    public sealed class ArenaSim
+    public sealed class ArenaSim : INetSim
     {
         public const int TicksPerSecond = 60;
         public const float TickDt = 1f / TicksPerSecond;
@@ -302,6 +302,49 @@ namespace PartyRoyale.Core
                 }
             }
         }
+
+        // ---------- network state sync (INetSim) ----------
+        const int GlobalFloats = 8, BodyFloats = 8;
+        public int StateSize => GlobalFloats + Bodies.Length * BodyFloats;
+
+        public void ExportState(float[] b)
+        {
+            b[0] = Time; b[1] = Radius; b[2] = HazardActive ? 1f : 0f; b[3] = HazardX;
+            b[4] = HazardY; b[5] = HazardDir; b[6] = HazardWarn; b[7] = nextHazard;
+            for (int i = 0; i < Bodies.Length; i++)
+            {
+                int k = GlobalFloats + i * BodyFloats;
+                ref var p = ref Bodies[i];
+                b[k] = p.X; b[k + 1] = p.Y; b[k + 2] = p.Vx; b[k + 3] = p.Vy;
+                b[k + 4] = p.Alive ? 1f : 0f; b[k + 5] = p.Cooldown; b[k + 6] = p.DashTime; b[k + 7] = p.DieTime;
+            }
+        }
+
+        public void ImportState(float[] b)
+        {
+            EventCount = 0;
+            Time = b[0]; Radius = b[1]; HazardActive = b[2] > 0.5f; HazardX = b[3];
+            HazardY = b[4]; HazardDir = b[5] >= 0f ? 1 : -1; HazardWarn = b[6]; nextHazard = b[7];
+            for (int i = 0; i < Bodies.Length; i++)
+            {
+                int k = GlobalFloats + i * BodyFloats;
+                ref var p = ref Bodies[i];
+                bool wasAlive = p.Alive, wasDashing = p.DashTime > 0f;
+                p.X = b[k]; p.Y = b[k + 1]; p.Vx = b[k + 2]; p.Vy = b[k + 3];
+                p.Alive = b[k + 4] > 0.5f; p.Cooldown = b[k + 5]; p.DashTime = b[k + 6]; p.DieTime = b[k + 7];
+                if (wasAlive && !p.Alive) Emit(ArenaEventType.Eliminated, i, p.X, p.Y);
+                if (!wasDashing && p.DashTime > 0f) Emit(ArenaEventType.Dashed, i, p.X, p.Y);
+            }
+        }
+
+        public void ApplyInput(int seat, in SeatInput input, int sensitivity)
+        {
+            if (input.HasTarget) { targetX[seat] = input.TargetX; targetY[seat] = input.TargetY; }
+            accel[seat] = AccelForSensitivity(c, sensitivity);
+            if (input.Boost) QueueBoost(seat);
+        }
+
+        public void SetBot(int seat, bool bot) => isBot[seat] = bot;
 
         void Emit(ArenaEventType type, int player, float x, float y)
         {

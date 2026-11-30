@@ -7,6 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Ask the user before implementing any code.** Analysis, planning and docs are fine. Starting a phase needs the user's explicit go-ahead.
 - The user writes Banglish. Chat in the same style; keep code, comments and docs in English.
 - **One phase at a time, in order.** Phase prompts are in `docs/PHASES.md`. Do not start phase N+1 until phase N passes its Definition of Done (below).
+- **Auto-continue (user, 2026-11-30):** from Phase 5 on, after a phase meets its Definition of Done, start the next one without asking. Still stop for human-only blockers (accounts, IDs, keys, signing) and for downloads/installs that need approval; build everything else with placeholders. After Phase 8, hand the user an installable test build plus a step-by-step device test guide.
 - Small steps. After each step: compile, run tests, commit with a clear message.
 - Verify, do not assume. For every third-party API (Photon Fusion 2, Firebase, AdMob, Unity IAP) read the current official docs and match the installed package version. Never invent API names. If the docs are unreachable or the API is not found, say so and stop at that step; never force code.
 - Never commit secrets (`google-services.json`, keystores, API keys, App IDs). Use gitignored files plus committed templates, and document what the user must fill in.

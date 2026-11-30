@@ -32,9 +32,11 @@ namespace PartyRoyale.Core
     /// Rickshaw race, port of prototype mkRace. Humans steer lanes and hit obstacles; bots have random
     /// mishaps and boosts (as in the prototype). Fixed 60 Hz step, no allocations per step.
     /// </summary>
-    public sealed class RaceSim
+    public sealed class RaceSim : INetSim
     {
         public const float TickDt = 1f / 60f;
+        /// <summary>Field width in pixels; a pointer x divided by this is the lane.</summary>
+        public const float FieldWidth = 340f;
         const int EventCapacity = 32;
 
         readonly RaceConfig c;
@@ -191,6 +193,47 @@ namespace PartyRoyale.Core
             }
             return order;
         }
+
+        // ---------- network state sync (INetSim) ----------
+        const int RunnerFloats = 7;
+        public int StateSize => 1 + Runners.Length * RunnerFloats;
+
+        public void ExportState(float[] b)
+        {
+            b[0] = Time;
+            for (int i = 0; i < Runners.Length; i++)
+            {
+                int k = 1 + i * RunnerFloats;
+                ref var r = ref Runners[i];
+                b[k] = r.Distance; b[k + 1] = r.Lane; b[k + 2] = r.BaseSpeed; b[k + 3] = r.Slow;
+                b[k + 4] = r.Stop; b[k + 5] = r.Boost; b[k + 6] = r.Cooldown;
+            }
+        }
+
+        public void ImportState(float[] b)
+        {
+            EventCount = 0;
+            Time = b[0];
+            for (int i = 0; i < Runners.Length; i++)
+            {
+                int k = 1 + i * RunnerFloats;
+                ref var r = ref Runners[i];
+                bool wasSlow = r.Slow > 0f, wasStop = r.Stop > 0f, wasBoost = r.Boost > 0f;
+                r.Distance = b[k]; r.Lane = b[k + 1]; r.BaseSpeed = b[k + 2]; r.Slow = b[k + 3];
+                r.Stop = b[k + 4]; r.Boost = b[k + 5]; r.Cooldown = b[k + 6];
+                if (!wasStop && r.Stop > 0f) Emit(RaceEventType.HitStop, i, -1);
+                else if (!wasSlow && r.Slow > 0f) Emit(RaceEventType.HitSlow, i, -1);
+                if (!wasBoost && r.Boost > 0f) Emit(RaceEventType.Boosted, i, -1);
+            }
+        }
+
+        public void ApplyInput(int seat, in SeatInput input, int sensitivity)
+        {
+            if (input.HasTarget) SetHumanLane(seat, input.TargetX / FieldWidth);
+            if (input.Boost) QueueBoost(seat);
+        }
+
+        public void SetBot(int seat, bool bot) => isBot[seat] = bot;
 
         void Emit(RaceEventType type, int player, int obstacle)
         {
