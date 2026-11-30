@@ -309,3 +309,41 @@ MonoBehaviour:
     english: Bangla
   - key: settings.banglaSoon
     english: Bangla arrives after font testing
+  - key: friends.notFound
+    english: No player with that code
+  - key: friends.offline
+    english: Connect to the internet to add friends
+  - key: settings.account
+    english: Account
+  - key: settings.guest
+    english: Guest
+  - key: settings.offline
+    english: Offline
+  - key: settings.deleteAccount
+    english: Delete account
+  - key: settings.deleteWarn
+    english: Deletes your account and progress. Tap again.
+  - key: settings.deleted
+    english: Account deleted
+  - key: room.hostLeft
+    english: The host left. Continuing against bots.
+  - key: room.onlineSoon
+    english: Online rooms are not available in this build
+  - key: room.full
+    english: That room is full
+  - key: room.notFound
+    english: Room not found
+  - key: room.join
+    english: Join room
+  - key: room.codePlaceholder
+    english: Room code, e.g. BD-4821
+  - key: room.joinBtn
+    english: Join
+  - key: room.waitHost
+    english: Waiting for the host to start...
+  - key: room.guest
+    english: Guest
+  - key: invite.text
+    english: 'Join my Party Royale room {0}: {1}'
+  - key: invite.joining
+    english: Joining room {0}...

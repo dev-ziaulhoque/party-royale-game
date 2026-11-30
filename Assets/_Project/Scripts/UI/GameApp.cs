@@ -1,6 +1,8 @@
+using System;
 using System.Threading.Tasks;
 using PartyRoyale.Backend;
 using PartyRoyale.Core;
+using PartyRoyale.Net;
 using PartyRoyale.MiniGames;
 using UnityEngine;
 
@@ -39,6 +41,16 @@ namespace PartyRoyale.UI
         /// <summary>A room code arrived from an invite link (Phase 5 joins it).</summary>
         public event System.Action<string> RoomInvite;
         public string PendingRoomCode { get; private set; }
+
+        // ---------- online rooms (any INetTransport: Photon Fusion in the real game) ----------
+        /// <summary>Set by the transport bootstrap (e.g. FusionBootstrap). Null = online rooms unavailable.</summary>
+        public Func<INetTransport> NetTransportFactory { get; set; }
+        public bool NetAvailable => NetTransportFactory != null;
+        public NetSession Net { get; private set; }
+        public bool InRoom => Net != null;
+        public event Action RoomChanged;
+        INetTransport transport;
+        readonly System.Random roomRng = new System.Random();
         public ILocalization Loc { get; private set; }
         public MatchSettings LastMatchSettings { get; private set; }
         /// <summary>Increments each time a match starts; Results pays rewards once per number.</summary>
@@ -64,6 +76,7 @@ namespace PartyRoyale.UI
                 PendingRoomCode = code;
                 Toast(L("invite.joining", code));
                 RoomInvite?.Invoke(code);
+                OnRoomInvite(code);
             };
 
             match.autoStart = false;
@@ -126,6 +139,81 @@ namespace PartyRoyale.UI
             Debug.Log("[PartyRoyale] Toast: " + message);
         }
 
+        void Update()
+        {
+            if (Net != null) Net.Tick(Time.unscaledDeltaTime);
+        }
+
+        string LocalDisplayName => "P-" + Friends.MyFriendCode;
+
+        string LocalColor
+        {
+            get
+            {
+                var skin = configs.economy.Find(CosmeticKind.Skin, Eco.EquippedSkin);
+                return skin != null ? skin.colorHex : "#2F7DE1";
+            }
+        }
+
+        /// <summary>Creates a private room (you are the host) with a fresh code. False when online is unavailable.</summary>
+        public async Task<bool> HostRoomAsync(MatchSettings settings)
+        {
+            if (!NetAvailable) return false;
+            await LeaveRoomAsync();
+            transport = NetTransportFactory();
+            string code = RoomCode.Generate(roomRng, configs.match.roomCodePrefix);
+            if (await RoomService.CreatePrivateAsync(transport, code) != RoomRole.Host) { transport = null; return false; }
+            AttachSession(new NetSession(transport, match, configs.match, LocalDisplayName, LocalColor));
+            Net.BecomeHost(settings.RoomSlots, settings);
+            return true;
+        }
+
+        /// <summary>Joins a room by code (typed or from an invite link).</summary>
+        public async Task<JoinResult> JoinRoomAsync(string code)
+        {
+            if (!NetAvailable) return JoinResult.Failed;
+            await LeaveRoomAsync();
+            transport = NetTransportFactory();
+            var r = await RoomService.JoinByCodeAsync(transport, code);
+            if (r != JoinResult.Joined) { transport = null; return r; }
+            AttachSession(new NetSession(transport, match, configs.match, LocalDisplayName, LocalColor));
+            Net.SendHello();
+            return r;
+        }
+
+        void AttachSession(NetSession session)
+        {
+            Net = session;
+            Net.RosterChanged += () => RoomChanged?.Invoke();
+            Net.MatchStarted += s =>
+            {
+                LastMatchSettings = s;
+                MatchNumber++;
+                screens.Show(ScreenId.Match);
+            };
+            Net.HostLeft += () => { Toast(Loc.Get("room.hostLeft")); RoomChanged?.Invoke(); };
+            RoomChanged?.Invoke();
+        }
+
+        /// <summary>Host: start the networked match now (empty seats get bots).</summary>
+        public void StartNetMatch()
+        {
+            if (Net == null || !Net.IsHost) return;
+            match.autoAdvanceSeconds = 6f; // online rounds advance on their own so nobody waits for a button
+            Net.StartMatchAsHost();
+        }
+
+        public async Task LeaveRoomAsync()
+        {
+            if (Net == null) return;
+            var s = Net;
+            Net = null;
+            match.autoAdvanceSeconds = -1f;
+            await s.LeaveAsync();
+            transport = null;
+            RoomChanged?.Invoke();
+        }
+
         public void StartMatch(MatchSettings settings)
         {
             LastMatchSettings = settings;
@@ -136,20 +224,38 @@ namespace PartyRoyale.UI
 
         public void PlayAgain()
         {
+            if (Net != null)
+            {
+                // Rooms: the host starts the next match; guests wait in the room screen.
+                if (Net.IsHost) { MatchNumber++; screens.Show(ScreenId.Match); StartNetMatch(); }
+                else screens.Show(ScreenId.Room);
+                return;
+            }
             if (LastMatchSettings == null) { screens.Show(ScreenId.Mode); return; }
             StartMatch(LastMatchSettings);
         }
 
         public void QuitMatch()
         {
+            _ = LeaveRoomAsync();
             match.Abort();
             screens.Show(ScreenId.Home);
         }
 
         public void LeaveResults()
         {
+            _ = LeaveRoomAsync();
             match.Abort();
             screens.Show(ScreenId.Home);
+        }
+
+        /// <summary>An invite link was opened: join that room (needs online rooms).</summary>
+        async void OnRoomInvite(string code)
+        {
+            if (!NetAvailable) { Toast(Loc.Get("room.onlineSoon")); return; }
+            var r = await JoinRoomAsync(code);
+            if (r == JoinResult.Joined) screens.Show(ScreenId.Room);
+            else Toast(Loc.Get(r == JoinResult.Full ? "room.full" : "room.notFound"));
         }
 
         void OnMatchCompleted(MatchController m)

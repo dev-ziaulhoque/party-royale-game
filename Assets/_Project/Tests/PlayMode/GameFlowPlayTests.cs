@@ -157,9 +157,10 @@ namespace PartyRoyale.Tests
             Assert.IsFalse(room.customOptions.activeSelf);
             Assert.AreEqual(2, room.slots.childCount);
             Assert.IsTrue(RoomCode.IsValid(room.codeText.text));
-            room.inviteButtons[1].onClick.Invoke(); // Messenger stub
+            room.inviteButtons[1].onClick.Invoke(); // Messenger: share sheet on Android, clipboard in the editor
             yield return null;
-            StringAssert.Contains("Messenger", app.toast.LastMessage);
+            StringAssert.Contains("/j/" + room.codeText.text, room.message.text);
+            StringAssert.Contains(room.codeText.text, GUIUtility.systemCopyBuffer);
 
             room.back.onClick.Invoke();
             yield return null;

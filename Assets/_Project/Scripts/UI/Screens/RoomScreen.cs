@@ -45,22 +45,36 @@ namespace PartyRoyale.UI
                 inviteButtons[i].onClick.AddListener(() => Invite(via));
             }
             inviteButtons[3].onClick.AddListener(CopyLink);
-            startButton.onClick.AddListener(() => App.StartMatch(settings));
+            startButton.onClick.AddListener(() =>
+            {
+                if (App.InRoom) App.StartNetMatch();
+                else App.StartMatch(settings);
+            });
+            App.RoomChanged += () => { if (Visible) Refresh(); };
         }
 
         public override bool OnBack()
         {
+            _ = App.LeaveRoomAsync();
             App.screens.Show(ScreenId.Mode);
             return true;
         }
 
-        public override void OnShow()
+        public override async void OnShow()
         {
-            settings = MatchSettings.ForMode(App.PendingMode);
-            code = RoomCode.Generate(rng, App.configs.match.roomCodePrefix);
+            bool guest = App.InRoom && !App.Net.IsHost;
+            if (!guest)
+            {
+                settings = App.InRoom && App.Net.IsHost && settings != null ? settings : MatchSettings.ForMode(App.PendingMode);
+                if (!App.InRoom)
+                {
+                    code = RoomCode.Generate(rng, App.configs.match.roomCodePrefix);
+                    if (App.NetAvailable && await App.HostRoomAsync(settings)) code = App.Net.RoomCode;
+                }
+            }
             BuildChips();
             Refresh();
-            message.text = L("room.inviteHint");
+            message.text = guest ? L("room.waitHost") : L("room.inviteHint");
         }
 
         void Invite(string via)
@@ -106,6 +120,8 @@ namespace PartyRoyale.UI
 
         void Refresh()
         {
+            if (App.InRoom && !App.Net.IsHost) { RefreshGuest(); return; }
+            if (settings == null) return;
             var mode = settings.Mode;
             title.text = L(mode == GameMode.Duo ? "room.duo" : mode == GameMode.Squad ? "room.squad" : "room.custom");
             codeLabel.text = L("roomCode");
@@ -130,12 +146,51 @@ namespace PartyRoyale.UI
                 Style(teamButtons[i], teamLabels[i], settings.TeamSize == sizes[i] ? ButtonStyle.ChipOn : ButtonStyle.Chip);
             }
 
-            // Slots: you (host) + waiting seats. Friends join for real in Phase 5/6.
+            startButton.gameObject.SetActive(true);
+            // Slots: you (host) + friends who joined + waiting seats.
             for (int i = slots.childCount - 1; i >= 0; i--) Destroy(slots.GetChild(i).gameObject);
             int total = settings.RoomSlots;
-            playersLabel.text = L("players") + "  1/" + total;
-            AddSlot(L("home.player"), L("room.host"), true);
-            for (int i = 1; i < total; i++) AddSlot(L("room.waiting"), null, false);
+            if (App.InRoom)
+            {
+                if (App.Net.RoomCode != null) code = App.Net.RoomCode;
+                codeText.text = code;
+                int humans = 0;
+                for (int i = 0; i < total; i++)
+                {
+                    var seat = App.Net.Seats[i];
+                    if (seat.Peer >= 0) { humans++; AddSlot(i == 0 ? L("home.player") : seat.Name, i == 0 ? L("room.host") : L("room.guest"), true); }
+                    else AddSlot(L("room.waiting"), null, false);
+                }
+                playersLabel.text = L("players") + "  " + humans + "/" + total;
+            }
+            else
+            {
+                playersLabel.text = L("players") + "  1/" + total;
+                AddSlot(L("home.player"), L("room.host"), true);
+                for (int i = 1; i < total; i++) AddSlot(L("room.waiting"), null, false);
+            }
+        }
+
+        /// <summary>A guest sees the roster only and waits for the host to start.</summary>
+        void RefreshGuest()
+        {
+            title.text = L("room.join");
+            codeLabel.text = L("roomCode");
+            codeText.text = App.Net.RoomCode ?? "";
+            customOptions.SetActive(false);
+            startButton.gameObject.SetActive(false);
+            botsNote.text = L("room.botsFill");
+            message.text = L("room.waitHost");
+            for (int i = slots.childCount - 1; i >= 0; i--) Destroy(slots.GetChild(i).gameObject);
+            int humans = 0;
+            for (int i = 0; i < App.Net.Seats.Count; i++)
+            {
+                var seat = App.Net.Seats[i];
+                if (seat.Peer < 0 && i >= 4) continue;
+                if (seat.Peer >= 0) { humans++; AddSlot(i == App.Net.LocalSeat ? L("home.player") : seat.Name, i == 0 ? L("room.host") : null, true); }
+                else AddSlot(L("room.waiting"), null, false);
+            }
+            playersLabel.text = L("players") + "  " + humans;
         }
 
         void AddSlot(string name, string tag, bool filled)

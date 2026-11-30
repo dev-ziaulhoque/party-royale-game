@@ -18,12 +18,16 @@ namespace PartyRoyale.Backend
     /// </summary>
     public static class FirebaseBoot
     {
+        /// <summary>Resources marker written by the editor when google-services.json exists (see FirebaseConfigMarker).</summary>
+        public const string ConfiguredMarker = "firebase_configured";
         public static FirebaseApp App { get; private set; }
 
         public static async Task<FirebaseApp> TryInitAsync(BackendConfig cfg)
         {
             if (App != null) return App;
             if (cfg == null || !cfg.firebaseEnabled) return null;
+            // Skip quietly (no error logs) unless a Firebase config file was present at build/editor time.
+            if (Resources.Load<TextAsset>(ConfiguredMarker) == null) return null;
             try
             {
 #if UNITY_ANDROID && !UNITY_EDITOR

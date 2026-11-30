@@ -12,6 +12,10 @@ namespace PartyRoyale.UI
         public TextMeshProUGUI title;
         public Button back;
         public Button[] modeButtons;
+        public GameObject joinRow;
+        public TMP_InputField joinInput;
+        public Button joinButton;
+        public TextMeshProUGUI joinLabel, joinMessage;
         public TextMeshProUGUI[] modeTitles;
         public TextMeshProUGUI[] modeDescs;
 
@@ -25,6 +29,7 @@ namespace PartyRoyale.UI
         {
             base.Init(app);
             back.onClick.AddListener(() => App.screens.Show(ScreenId.Home));
+            joinButton.onClick.AddListener(Join);
             for (int i = 0; i < modeButtons.Length; i++)
             {
                 var mode = Modes[i];
@@ -32,8 +37,21 @@ namespace PartyRoyale.UI
             }
         }
 
+        async void Join()
+        {
+            joinButton.interactable = false;
+            var r = await App.JoinRoomAsync(joinInput.text);
+            joinButton.interactable = true;
+            if (r == PartyRoyale.Net.JoinResult.Joined) { joinMessage.text = ""; App.screens.Show(ScreenId.Room); }
+            else joinMessage.text = L(r == PartyRoyale.Net.JoinResult.Full ? "room.full" : "room.notFound");
+        }
+
         public override void OnShow()
         {
+            joinRow.SetActive(App.NetAvailable);
+            joinMessage.text = "";
+            ((TextMeshProUGUI)joinInput.placeholder).text = L("room.codePlaceholder");
+            joinLabel.text = L("room.joinBtn");
             title.text = L("chooseMode");
             for (int i = 0; i < modeButtons.Length; i++)
             {
@@ -73,6 +91,16 @@ namespace PartyRoyale.UI
                 s.modeButtons[i] = b;
                 b.name = "Mode " + Modes[i];
             }
+            var jr = Node(body, "JoinRow");
+            V(jr, 4f);
+            var row = ScreenBuild.Row(jr, "Row", 6f, 44f);
+            row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            s.joinInput = MakeInput(row, "Room code, e.g. BD-4821", 7);
+            s.joinInput.characterValidation = TMP_InputField.CharacterValidation.None;
+            s.joinButton = Btn(row, "Join", ButtonStyle.Dark, out s.joinLabel);
+            Size(s.joinButton, 80f, 44f);
+            s.joinMessage = ScreenBuild.Message(jr);
+            s.joinRow = jr.gameObject;
             ScreenBuild.Spacer(body);
             return s;
         }

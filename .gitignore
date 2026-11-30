@@ -58,3 +58,10 @@ GoogleService-Info.plist
 **/Secrets/*.json
 !**/Secrets/*.template.json
 .env
+
+# Derived marker
+Assets/_Project/Resources/firebase_configured.txt*
+Assets/_Project/Resources.meta
+# Firebase config (secrets/IDs)
+Assets/google-services.json*
+Assets/StreamingAssets/google-services-desktop.json*
