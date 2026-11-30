@@ -138,6 +138,46 @@ namespace PartyRoyale.Tests
             Assert.AreEqual(100, eco.ClaimQuest("item").Result.Coins);
         }
 
+        [Test]
+        public void Quests_ResetNextDay_LifetimeStatsKept()
+        {
+            eco.SubmitMatchResult(new MatchResultInput(1, 2, 6, 3)).Wait();
+            Assert.IsTrue(eco.ClaimQuest("play").Result.Ok);
+            Assert.IsTrue(eco.IsQuestClaimed("play"));
+
+            clock.Now = clock.Now.AddDays(1);
+            Assert.AreEqual(0, eco.QuestProgress("play"), "new day starts from zero");
+            Assert.AreEqual(0, eco.QuestProgress("item"));
+            Assert.IsFalse(eco.IsQuestClaimed("play"), "claims reset with the day");
+            Assert.AreEqual(EconomyResult.NotReady, eco.ClaimQuest("play").Result.Result);
+            Assert.AreEqual(1, eco.LifetimeMatchesPlayed);
+            Assert.AreEqual(2, eco.LifetimeRoundsWon);
+            Assert.AreEqual(6, eco.LifetimeItemsCollected);
+
+            eco.SubmitMatchResult(new MatchResultInput(4, 0, 5, 3)).Wait();
+            Assert.AreEqual(1, eco.QuestProgress("play"));
+            Assert.AreEqual(5, eco.QuestProgress("item"), "yesterday's 6 items do not count");
+            Assert.AreEqual(60, eco.ClaimQuest("play").Result.Coins, "claimable again today");
+            Assert.AreEqual(2, eco.LifetimeMatchesPlayed);
+            Assert.AreEqual(11, eco.LifetimeItemsCollected);
+
+            var again = Reload();
+            Assert.IsTrue(again.IsQuestClaimed("play"));
+            Assert.AreEqual(5, again.QuestProgress("item"));
+            Assert.AreEqual(11, again.LifetimeItemsCollected);
+        }
+
+        [Test]
+        public void Quests_OneTime_WhenDailyResetOff()
+        {
+            config.questsResetDaily = false;
+            eco.SubmitMatchResult(new MatchResultInput(1, 0, 0, 3)).Wait();
+            eco.ClaimQuest("play").Wait();
+            clock.Now = clock.Now.AddDays(3);
+            Assert.IsTrue(eco.IsQuestClaimed("play"));
+            Assert.AreEqual(1, eco.QuestProgress("play"));
+        }
+
         // ---------- ads ----------
         [Test]
         public void Ads_FiftyCoins_CappedAtFivePerDay()

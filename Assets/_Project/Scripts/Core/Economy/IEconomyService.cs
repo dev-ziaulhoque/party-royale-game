@@ -85,6 +85,12 @@ namespace PartyRoyale.Core
         bool CanClaimDaily { get; }
         Task<EconomyResponse> ClaimDaily();
 
+        /// <summary>Lifetime stats; not affected by the daily quest reset.</summary>
+        int LifetimeMatchesPlayed { get; }
+        int LifetimeRoundsWon { get; }
+        int LifetimeItemsCollected { get; }
+
+        /// <summary>Today's progress toward a quest (quests reset daily).</summary>
         int QuestProgress(string questId);
         bool IsQuestClaimed(string questId);
         bool CanClaimQuest(string questId);

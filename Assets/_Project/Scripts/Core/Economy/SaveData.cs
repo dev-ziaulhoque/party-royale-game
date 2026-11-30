@@ -26,10 +26,16 @@ namespace PartyRoyale.Core
         public int dailyCount;
         public string lastDailyDate = "";
 
-        // Lifetime counters that drive quests (prototype S.q).
+        // Lifetime stats (never reset by the daily quest rollover).
         public int matchesPlayed;
         public int roundsWon;
         public int itemsCollected;
+
+        // Today's quest progress (prototype S.q), reset when the local date changes.
+        public string questDate = "";
+        public int questMatches;
+        public int questRoundsWon;
+        public int questItems;
         public List<string> claimedQuests = new List<string>();
 
         public int adsWatchedToday;

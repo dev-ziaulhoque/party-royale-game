@@ -30,7 +30,8 @@ namespace PartyRoyale.Core
         public int adRewardCoins = 50;
         public int adDailyCap = 5;
 
-        [Header("Quests")]
+        [Header("Quests (progress and claims reset every local day when true)")]
+        public bool questsResetDaily = true;
         public QuestDef[] quests =
         {
             new QuestDef("play", "quest.play", QuestType.PlayMatches, 1, 60),

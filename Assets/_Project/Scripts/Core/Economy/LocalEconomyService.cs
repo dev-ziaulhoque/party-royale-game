@@ -54,20 +54,27 @@ namespace PartyRoyale.Core
         public int DailyIndex => P.dailyCount % config.dailyRewards.Length;
         public bool CanClaimDaily => P.lastDailyDate != Today;
 
+        public int LifetimeMatchesPlayed => P.matchesPlayed;
+        public int LifetimeRoundsWon => P.roundsWon;
+        public int LifetimeItemsCollected => P.itemsCollected;
+
+        /// <summary>True when the stored quest day is not today, i.e. today's quests start from zero.</summary>
+        bool QuestsStale => config.questsResetDaily && P.questDate != Today;
+
         public int QuestProgress(string questId)
         {
             var q = config.FindQuest(questId);
-            if (q == null) return 0;
+            if (q == null || QuestsStale) return 0;
             switch (q.type)
             {
-                case QuestType.PlayMatches: return P.matchesPlayed;
-                case QuestType.WinRounds: return P.roundsWon;
-                case QuestType.CollectItems: return P.itemsCollected;
+                case QuestType.PlayMatches: return P.questMatches;
+                case QuestType.WinRounds: return P.questRoundsWon;
+                case QuestType.CollectItems: return P.questItems;
                 default: return 0;
             }
         }
 
-        public bool IsQuestClaimed(string questId) => P.claimedQuests.Contains(questId);
+        public bool IsQuestClaimed(string questId) => !QuestsStale && P.claimedQuests.Contains(questId);
 
         public bool CanClaimQuest(string questId)
         {
@@ -102,6 +109,7 @@ namespace PartyRoyale.Core
             if (q == null) return Done(EconomyResponse.Fail(EconomyResult.UnknownItem));
             if (IsQuestClaimed(questId)) return Done(EconomyResponse.Fail(EconomyResult.AlreadyClaimed));
             if (QuestProgress(questId) < q.target) return Done(EconomyResponse.Fail(EconomyResult.NotReady));
+            RollQuestsIfNewDay();
             P.claimedQuests.Add(questId);
             P.coins += q.rewardCoins;
             return Commit(new EconomyResponse(EconomyResult.Ok, coins: q.rewardCoins));
@@ -180,6 +188,10 @@ namespace PartyRoyale.Core
             P.matchesPlayed++;
             P.roundsWon += input.RoundWins;
             P.itemsCollected += input.ItemsCollected;
+            RollQuestsIfNewDay();
+            P.questMatches++;
+            P.questRoundsWon += input.RoundWins;
+            P.questItems += input.ItemsCollected;
             return Commit(new EconomyResponse(EconomyResult.Ok, reward.Coins, reward.Gems, reward.Xp,
                 levelBefore: levelBefore, levelAfter: Level));
         }
@@ -194,6 +206,16 @@ namespace PartyRoyale.Core
         }
 
         // ---------- internals ----------
+        void RollQuestsIfNewDay()
+        {
+            if (!QuestsStale) return;
+            P.questDate = Today;
+            P.questMatches = 0;
+            P.questRoundsWon = 0;
+            P.questItems = 0;
+            P.claimedQuests.Clear();
+        }
+
         List<string> Owned(CosmeticKind kind) => kind == CosmeticKind.Skin ? P.ownedSkins : P.ownedTrails;
 
         void SetEquipped(CosmeticKind kind, string id)
@@ -250,6 +272,7 @@ namespace PartyRoyale.Core
             p.claimedQuests ??= new List<string>();
             p.lastDailyDate ??= "";
             p.adsDate ??= "";
+            p.questDate ??= "";
             string skin = config.DefaultItem(CosmeticKind.Skin), trail = config.DefaultItem(CosmeticKind.Trail);
             if (!p.ownedSkins.Contains(skin)) p.ownedSkins.Insert(0, skin);
             if (!p.ownedTrails.Contains(trail)) p.ownedTrails.Insert(0, trail);
