@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe9cd60b9a7c44a0d8efd16a83f701d2, type: 3}
+  m_Name: LocalizationTable
+  m_EditorClassIdentifier: PartyRoyale.Core::PartyRoyale.Core.LocalizationTable
+  entries:
+  - key: level
+    english: Level
+  - key: season
+    english: Season 1
+  - key: seasonEnds
+    english: Ends in 24 days
+  - key: play
+    english: Play
+  - key: daily
+    english: Daily reward
+  - key: claim
+    english: Claim
+  - key: quests
+    english: Quests
+  - key: adCoins
+    english: Ad +50
+  - key: chooseMode
+    english: Choose mode
+  - key: solo
+    english: Solo
+  - key: duo
+    english: Duo
+  - key: squad
+    english: Squad
+  - key: custom
+    english: Custom room
+  - key: roomCode
+    english: Room code
+  - key: players
+    english: Players
+  - key: start
+    english: Start match
+  - key: boost
+    english: Boost
+  - key: final
+    english: Final result
+  - key: home
+    english: Home
+  - key: again
+    english: Play again
+  - key: shop
+    english: Shop
+  - key: pass
+    english: Pass
+  - key: friends
+    english: Friends
+  - key: settings
+    english: Settings
+  - key: sound
+    english: Sound
+  - key: lang
+    english: Language
+  - key: gfx
+    english: Graphics
+  - key: sens
+    english: Steering
+  - key: fps
+    english: Show FPS
+  - key: quest.play
+    english: Play 1 match
+  - key: quest.win
+    english: Win 1 round
+  - key: quest.item
+    english: Collect 10 items
+  - key: game.arena
+    english: Arena knockout
+  - key: game.race
+    english: Rickshaw race
+  - key: game.bazar
+    english: Bazar rush

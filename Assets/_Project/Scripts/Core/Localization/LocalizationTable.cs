@@ -1,0 +1,66 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace PartyRoyale.Core
+{
+    [Serializable]
+    public class LocalizedEntry
+    {
+        public string key;
+        public string english;
+
+        public LocalizedEntry() { }
+        public LocalizedEntry(string key, string english) { this.key = key; this.english = english; }
+    }
+
+    /// <summary>
+    /// String table. English only for now; the prototype's Bangla strings are not shipped until
+    /// TextMeshPro Bangla shaping is verified (Phase 8).
+    /// </summary>
+    [CreateAssetMenu(menuName = "PartyRoyale/Localization Table", fileName = "LocalizationTable")]
+    public class LocalizationTable : ScriptableObject
+    {
+        public List<LocalizedEntry> entries = new List<LocalizedEntry>
+        {
+            // Prototype TR.en
+            new LocalizedEntry("level", "Level"),
+            new LocalizedEntry("season", "Season 1"),
+            new LocalizedEntry("seasonEnds", "Ends in 24 days"),
+            new LocalizedEntry("play", "Play"),
+            new LocalizedEntry("daily", "Daily reward"),
+            new LocalizedEntry("claim", "Claim"),
+            new LocalizedEntry("quests", "Quests"),
+            new LocalizedEntry("adCoins", "Ad +50"),
+            new LocalizedEntry("chooseMode", "Choose mode"),
+            new LocalizedEntry("solo", "Solo"),
+            new LocalizedEntry("duo", "Duo"),
+            new LocalizedEntry("squad", "Squad"),
+            new LocalizedEntry("custom", "Custom room"),
+            new LocalizedEntry("roomCode", "Room code"),
+            new LocalizedEntry("players", "Players"),
+            new LocalizedEntry("start", "Start match"),
+            new LocalizedEntry("boost", "Boost"),
+            new LocalizedEntry("final", "Final result"),
+            new LocalizedEntry("home", "Home"),
+            new LocalizedEntry("again", "Play again"),
+            new LocalizedEntry("shop", "Shop"),
+            new LocalizedEntry("pass", "Pass"),
+            new LocalizedEntry("friends", "Friends"),
+            new LocalizedEntry("settings", "Settings"),
+            new LocalizedEntry("sound", "Sound"),
+            new LocalizedEntry("lang", "Language"),
+            new LocalizedEntry("gfx", "Graphics"),
+            new LocalizedEntry("sens", "Steering"),
+            new LocalizedEntry("fps", "Show FPS"),
+            // Prototype QUESTS titles
+            new LocalizedEntry("quest.play", "Play 1 match"),
+            new LocalizedEntry("quest.win", "Win 1 round"),
+            new LocalizedEntry("quest.item", "Collect 10 items"),
+            // Prototype GNAMES
+            new LocalizedEntry("game.arena", "Arena knockout"),
+            new LocalizedEntry("game.race", "Rickshaw race"),
+            new LocalizedEntry("game.bazar", "Bazar rush"),
+        };
+    }
+}

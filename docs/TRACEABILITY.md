@@ -5,14 +5,14 @@ Tick a row when done and verified. If a row cannot be done, move it to `docs/BAC
 | ID | Feature (Guide section) | Phase | Done |
 | --- | --- | --- | --- |
 | T01 | Project, Git LFS, Android player settings, batch build (§7 P0) | 0 | [x] |
-| T02 | Rank points, team scoring, tie-break (§2) | 1 | [ ] |
-| T03 | Economy values, XP/level, daily, quests, shop prices, 8-tier pass (§4) | 1 | [ ] |
-| T04 | Config in ScriptableObjects (Remote Config-ready) (§4, §5) | 1 | [ ] |
+| T02 | Rank points, team scoring, tie-break (§2) | 1 | [x] |
+| T03 | Economy values, XP/level, daily, quests, shop prices, 8-tier pass (§4) | 1 | [x] |
+| T04 | Config in ScriptableObjects (Remote Config-ready) (§4, §5) | 1 | [x] |
 | T05 | Arena knockout incl. rickshaw hazard, bots (§2) | 2 | [ ] |
 | T06 | Rickshaw race (§2) | 3 | [ ] |
 | T07 | Bazar rush (§2) | 3 | [ ] |
 | T08 | Match flow: intro 3-2-1, round result, final (§2) | 3 | [ ] |
-| T09 | Modes: Solo, Duo, Squad, Custom (round list, team size) (§2) | 3, 4 | [ ] |
+| T09 | Modes: Solo, Duo, Squad, Custom (round list, team size) (§2) — logic done in Phase 1, UI pending | 3, 4 | [ ] |
 | T10 | 9 screens, bottom nav, toasts, safe area (§3) | 4 | [ ] |
 | T11 | Settings: sound, language, graphics tier, sensitivity, FPS (§3) | 4, 8 | [ ] |
 | T12 | Offline save survives restart (§7 P3) | 4 | [ ] |
@@ -46,5 +46,5 @@ Tick a row when done and verified. If a row cannot be done, move it to `docs/BAC
 | G06 | **GAP** Free skin spin via rewarded ad (§10) | 7 | [ ] |
 | G07 | **GAP** Cosmetic bundle in shop (§10) | 7 | [ ] |
 | G08 | **GAP** Season banner and countdown (§3) | 4 | [ ] |
-| G09 | Phase 1 prompt drafted (approved) | 1 | [ ] |
+| G09 | Phase 1 prompt drafted (approved) | 1 | [x] |
 | G10 | **GAP** Closed test, soft launch, update cadence (§13) | post-8 | [ ] |

@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 089d84a14346b480983b75ba6acbfa36, type: 3}
+  m_Name: MatchConfig
+  m_EditorClassIdentifier: PartyRoyale.Core::PartyRoyale.Core.MatchConfig
+  playersPerMatch: 8
+  localPlayerName: You
+  botNames:
+  - Sumon
+  - Nusrat
+  - Tanvir
+  - Mitu
+  - Arif
+  - Joy
+  - Lina
+  botColors:
+  - '#E5484D'
+  - '#14A37F'
+  - '#F5B82E'
+  - '#8E5BD6'
+  - '#E2559A'
+  - '#2B8FD6'
+  - '#E8772E'
+  teamColors:
+  - '#2F7DE1'
+  - '#E8452C'
+  - '#14A37F'
+  - '#F5B82E'
+  roomCodePrefix: BD-

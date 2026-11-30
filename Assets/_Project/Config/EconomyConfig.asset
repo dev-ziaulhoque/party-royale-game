@@ -1,0 +1,164 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c01897a2f34024662be21fb25113269c, type: 3}
+  m_Name: EconomyConfig
+  m_EditorClassIdentifier: PartyRoyale.Core::PartyRoyale.Core.EconomyConfig
+  startCoins: 300
+  startGems: 60
+  startXp: 40
+  matchPlacementCoins: a00000006e000000500000003c0000002d0000001e000000140000000a000000
+  roundWinCoins: 10
+  xpForFirstPlace: 65
+  xpLostPerPlace: 6
+  xpMinimum: 25
+  xpPerLevel: 100
+  gemsForMatchWin: 2
+  dailyRewards: 320000003c000000500000006400000078000000960000002c010000
+  adRewardCoins: 50
+  adDailyCap: 5
+  quests:
+  - id: play
+    titleKey: quest.play
+    type: 0
+    target: 1
+    rewardCoins: 60
+  - id: win
+    titleKey: quest.win
+    type: 1
+    target: 1
+    rewardCoins: 80
+  - id: item
+    titleKey: quest.item
+    type: 2
+    target: 10
+    rewardCoins: 100
+  skins:
+  - id: nila
+    displayName: Nila
+    colorHex: '#2F7DE1'
+    price: 0
+  - id: lal
+    displayName: Lal
+    colorHex: '#E5484D'
+    price: 200
+  - id: sobuj
+    displayName: Sobuj
+    colorHex: '#14A37F'
+    price: 200
+  - id: holud
+    displayName: Holud
+    colorHex: '#F5B82E'
+    price: 350
+  - id: beguni
+    displayName: Beguni
+    colorHex: '#8E5BD6'
+    price: 350
+  - id: golap
+    displayName: Golap
+    colorHex: '#E2559A'
+    price: 500
+  - id: kalo
+    displayName: Kalo
+    colorHex: '#2B3138'
+    price: 800
+  - id: shona
+    displayName: Shona
+    colorHex: '#D9A21B'
+    price: 1200
+  trails:
+  - id: none
+    displayName: None
+    colorHex: '#8CA4AC'
+    price: 0
+  - id: fire
+    displayName: Fire
+    colorHex: '#F2542D'
+    price: 300
+  - id: mint
+    displayName: Mint
+    colorHex: '#2FD0A0'
+    price: 300
+  - id: star
+    displayName: Star
+    colorHex: '#F5B82E'
+    price: 600
+  - id: sky
+    displayName: Sky
+    colorHex: '#5CB3FF'
+    price: 600
+  gemPacks: 140000003c00000096000000
+  premiumPassGems: 50
+  passTiers:
+  - free:
+      kind: 0
+      amount: 50
+      itemId: 
+    premium:
+      kind: 0
+      amount: 100
+      itemId: 
+  - free:
+      kind: 0
+      amount: 80
+      itemId: 
+    premium:
+      kind: 2
+      amount: 0
+      itemId: beguni
+  - free:
+      kind: 3
+      amount: 0
+      itemId: mint
+    premium:
+      kind: 0
+      amount: 150
+      itemId: 
+  - free:
+      kind: 0
+      amount: 100
+      itemId: 
+    premium:
+      kind: 3
+      amount: 0
+      itemId: star
+  - free:
+      kind: 1
+      amount: 5
+      itemId: 
+    premium:
+      kind: 0
+      amount: 200
+      itemId: 
+  - free:
+      kind: 0
+      amount: 150
+      itemId: 
+    premium:
+      kind: 2
+      amount: 0
+      itemId: golap
+  - free:
+      kind: 0
+      amount: 200
+      itemId: 
+    premium:
+      kind: 1
+      amount: 10
+      itemId: 
+  - free:
+      kind: 2
+      amount: 0
+      itemId: sobuj
+    premium:
+      kind: 2
+      amount: 0
+      itemId: shona
