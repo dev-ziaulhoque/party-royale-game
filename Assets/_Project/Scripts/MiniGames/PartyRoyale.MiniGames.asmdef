@@ -1,0 +1,19 @@
+{
+    "name": "PartyRoyale.MiniGames",
+    "rootNamespace": "PartyRoyale.MiniGames",
+    "references": [
+        "PartyRoyale.Core",
+        "PartyRoyale.Players",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -61,6 +61,26 @@ namespace PartyRoyale.Core
             new LocalizedEntry("game.arena", "Arena knockout"),
             new LocalizedEntry("game.race", "Rickshaw race"),
             new LocalizedEntry("game.bazar", "Bazar rush"),
+            // Prototype mini-game tips
+            new LocalizedEntry("tip.arena", "Shove rivals off the edge. Boost to hit harder. Dodge the rickshaw."),
+            // Match HUD
+            new LocalizedEntry("hud.alive", "Alive {0}/{1}"),
+            new LocalizedEntry("hud.rickshaw", "! rickshaw"),
+            new LocalizedEntry("hud.roundOver", "Round over"),
+            new LocalizedEntry("hud.youWon", "You won the round"),
         };
+
+        /// <summary>Adds default entries whose key is missing. Never changes existing text. Returns how many were added.</summary>
+        public int MergeMissing(LocalizationTable defaults)
+        {
+            int added = 0;
+            foreach (var e in defaults.entries)
+            {
+                if (entries.Exists(x => x.key == e.key)) continue;
+                entries.Add(new LocalizedEntry(e.key, e.english));
+                added++;
+            }
+            return added;
+        }
     }
 }

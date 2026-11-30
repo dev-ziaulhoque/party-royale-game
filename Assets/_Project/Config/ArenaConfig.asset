@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4dcb05c2851c24931b0f5344e6d33dda, type: 3}
+  m_Name: ArenaConfig
+  m_EditorClassIdentifier: PartyRoyale.Core::PartyRoyale.Core.ArenaConfig
+  fieldWidth: 340
+  fieldHeight: 470
+  spawnRingRadius: 84
+  maxTime: 48
+  startRadius: 150
+  shrinkPerSecond: 3.2
+  minRadius: 42
+  edgeMargin: 5
+  dangerRadius: 90
+  damping: 0.9
+  steerDeadzone: 5
+  playerAccelBase: 0.2
+  playerAccelPerSensitivity: 0.028
+  botAccel: 0.2
+  collisionDistance: 24
+  pushFactor: 0.5
+  dashKnockbackMultiplier: 2.6
+  dashImpulse: 8
+  dashCooldown: 3
+  dashDuration: 0.3
+  botEdgeMargin: 24
+  botDashRange: 48
+  botDashChancePerTick: 0.025
+  botDodgeBand: 46
+  botDodgeOffset: 40
+  botInitialCooldownMax: 3
+  hazardInterval: 7
+  hazardWarning: 1.3
+  hazardSpeed: 300
+  hazardSpawnOffset: 40
+  hazardDespawnOffset: 50
+  hazardLaneSpread: 0.6
+  hazardLaneRadiusFactor: 0.8
+  hazardHitHalfHeight: 18
+  hazardHitHalfWidth: 34
+  hazardKnockSpeed: 6
+  hazardVerticalDamping: 0.5
+  dashHitParticleChance: 0.3
+  dashHitParticles: 3
+  dashHitParticleSpeed: 50
+  eliminationParticles: 10
+  eliminationParticleSpeed: 70
+  particleLife: 0.5
+  trailLife: 0.45
+  trailChanceHigh: 0.6
+  trailChanceMed: 0.3
+  particleCap: 160

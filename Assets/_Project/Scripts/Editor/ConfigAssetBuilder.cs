@@ -20,12 +20,24 @@ namespace PartyRoyale.Editor
             var scoring = GetOrCreate<ScoringConfig>("ScoringConfig");
             var match = GetOrCreate<MatchConfig>("MatchConfig");
             var localization = GetOrCreate<LocalizationTable>("LocalizationTable");
+            var arena = GetOrCreate<ArenaConfig>("ArenaConfig");
+
+            // New string keys added in code are merged into the existing table (existing text untouched).
+            var defaults = ScriptableObject.CreateInstance<LocalizationTable>();
+            int added = localization.MergeMissing(defaults);
+            Object.DestroyImmediate(defaults);
+            if (added > 0)
+            {
+                EditorUtility.SetDirty(localization);
+                Debug.Log($"[PartyRoyale] Added {added} new localization keys");
+            }
 
             var all = GetOrCreate<GameConfigs>("GameConfigs");
             all.economy = economy;
             all.scoring = scoring;
             all.match = match;
             all.localization = localization;
+            all.arena = arena;
             EditorUtility.SetDirty(all);
 
             AssetDatabase.SaveAssets();

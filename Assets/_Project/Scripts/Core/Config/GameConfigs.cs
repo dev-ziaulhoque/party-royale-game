@@ -10,5 +10,6 @@ namespace PartyRoyale.Core
         public ScoringConfig scoring;
         public MatchConfig match;
         public LocalizationTable localization;
+        public ArenaConfig arena;
     }
 }

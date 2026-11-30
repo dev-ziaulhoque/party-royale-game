@@ -16,3 +16,4 @@ MonoBehaviour:
   scoring: {fileID: 11400000, guid: 81a192e9809a84fd6a02c9c342f424a7, type: 2}
   match: {fileID: 11400000, guid: 7ff8d3dde0f24435a870fb63e1e6b89f, type: 2}
   localization: {fileID: 11400000, guid: 4cdc474f62706499c9d29041ca570ab0, type: 2}
+  arena: {fileID: 11400000, guid: 53c268db096874024b4a7cd9770fc26f, type: 2}

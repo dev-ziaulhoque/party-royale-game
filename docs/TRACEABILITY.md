@@ -8,7 +8,7 @@ Tick a row when done and verified. If a row cannot be done, move it to `docs/BAC
 | T02 | Rank points, team scoring, tie-break (§2) | 1 | [x] |
 | T03 | Economy values, XP/level, daily, quests, shop prices, 8-tier pass (§4) | 1 | [x] |
 | T04 | Config in ScriptableObjects (Remote Config-ready) (§4, §5) | 1 | [x] |
-| T05 | Arena knockout incl. rickshaw hazard, bots (§2) | 2 | [ ] |
+| T05 | Arena knockout incl. rickshaw hazard, bots (§2) | 2 | [x] |
 | T06 | Rickshaw race (§2) | 3 | [ ] |
 | T07 | Bazar rush (§2) | 3 | [ ] |
 | T08 | Match flow: intro 3-2-1, round result, final (§2) | 3 | [ ] |

@@ -2,7 +2,11 @@
     "name": "PartyRoyale.Editor",
     "rootNamespace": "PartyRoyale.Editor",
     "references": [
-        "PartyRoyale.Core"
+        "PartyRoyale.Core",
+        "PartyRoyale.Players",
+        "PartyRoyale.MiniGames",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [
         "Editor"

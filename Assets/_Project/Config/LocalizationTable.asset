@@ -83,3 +83,13 @@ MonoBehaviour:
     english: Rickshaw race
   - key: game.bazar
     english: Bazar rush
+  - key: tip.arena
+    english: Shove rivals off the edge. Boost to hit harder. Dodge the rickshaw.
+  - key: hud.alive
+    english: Alive {0}/{1}
+  - key: hud.rickshaw
+    english: '! rickshaw'
+  - key: hud.roundOver
+    english: Round over
+  - key: hud.youWon
+    english: You won the round
