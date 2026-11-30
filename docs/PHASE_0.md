@@ -20,15 +20,9 @@ Date: 2026-11-30 · Status: **BLOCKED on human steps** (Unity not installed, dis
 - Release signing is not configured; builds use Unity's debug keystore. Release keystore comes in Phase 8.
 
 ## Manual steps for the user (in order)
-1. **Free disk space: at least 25 GB.** Only ~3 GB is free now. Unity 6.3 + Android module needs roughly 10–15 GB, plus the project `Library/`.
-2. Install Git LFS:
-   ```bash
-   brew install git-lfs
-   ```
-   ```bash
-   git lfs install
-   ```
-3. Install **Unity Hub** (unity.com/download), sign in, activate a Personal license.
+1. ~~Free disk space~~: 27 GB free as of 2026-11-30 (macOS released purgeable space). Keep at least 20 GB free.
+2. ~~Install Git LFS~~: done by Claude (`git-lfs 3.8.1`, `git lfs install`).
+3. ~~Install Unity Hub~~: done by Claude (`brew install --cask unity-hub`, Hub 4.0.2). **You** open Hub, sign in and activate a Personal license. Note: Hub 4.0 no longer installs editors from the command line; it points to the standalone Unity CLI (`curl -fsSL https://unity.com/install.sh | bash`), which Claude was not permitted to run. Install the editor from the Hub GUI instead.
 4. In Hub → Installs → Install Editor → **Unity 6.3 LTS (6000.3.x)**, tick **Android Build Support** with **OpenJDK** and **Android SDK & NDK Tools**.
 5. Hub → New project → template **Universal 2D** (2D URP), name `PartyRoyaleTemplate`, location `/Users/ziaulhqoue/game`. Hub cannot create a project inside this non-empty repo, so it goes next to it. Let it open once, then close Unity.
 6. Tell Claude. Claude will move `Assets/`, `Packages/`, `ProjectSettings/` from `PartyRoyaleTemplate` into this repo (keeping `Assets/_Project`), then you open `/Users/ziaulhqoue/game/Party_royal_game` from Hub (Add → Add project from disk).
