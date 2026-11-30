@@ -39,6 +39,7 @@ namespace PartyRoyale.Editor
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)MinApiLevel;
             PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)TargetApiLevel;
+            EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC; // smaller, better quality on modern GPUs
 
             AssetDatabase.SaveAssets();
             Debug.Log($"[PartyRoyale] Player Settings applied: {ApplicationId}, portrait, IL2CPP, ARM64, minSdk {MinApiLevel}, targetSdk {TargetApiLevel}");

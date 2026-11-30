@@ -99,6 +99,10 @@ namespace PartyRoyale.MiniGames
         public event Action<MatchController> MatchCompleted;
         /// <summary>A round ended: the mini-game and the local player's rank (1-8).</summary>
         public event Action<MiniGameId, int> RoundCompleted;
+        /// <summary>A round intro (3-2-1) started; argument is the round index.</summary>
+        public event Action<int> IntroStarted;
+        /// <summary>The countdown ended and the round is being played.</summary>
+        public event Action PlayStarted;
         /// <summary>The player pressed Quit in the HUD. Without a listener the match restarts.</summary>
         public event Action QuitRequested;
 
@@ -108,6 +112,7 @@ namespace PartyRoyale.MiniGames
         MiniGameOptions options;
         System.Random seeds;
         float introLeft, advanceLeft;
+        int lastCountdown = int.MinValue;
         int localItems;
         int lastStatA = int.MinValue, lastStatB = int.MinValue, lastSeconds = -1;
         string lastStatKey;
@@ -351,6 +356,8 @@ namespace PartyRoyale.MiniGames
             Current.Begin(Players, roundSeed);
             if (Role == NetRole.Host) Net?.RoundBegin(Flow.RoundIndex, roundSeed);
             introLeft = configs.match.introSeconds;
+            lastCountdown = int.MinValue;
+            IntroStarted?.Invoke(Flow.RoundIndex);
             lastStatKey = null;
             lastSeconds = -1;
             if (hud != null)
@@ -368,12 +375,14 @@ namespace PartyRoyale.MiniGames
                 case MatchState.Intro:
                     introLeft -= Time.deltaTime;
                     int n = Mathf.CeilToInt(introLeft - configs.match.goSeconds);
+                    if (n != lastCountdown) { lastCountdown = n; Sfx.Play(n > 0 ? SfxId.Countdown : SfxId.Go); }
                     if (hud != null) hud.SetCountdown(n > 0 ? Digit(n) : loc.Get("hud.go"));
                     if (introLeft <= 0f && Role != NetRole.Client)
                     {
                         Flow.BeginPlaying();
                         if (hud != null) hud.HideIntro();
                         Current.Play();
+                        PlayStarted?.Invoke();
                         if (Role == NetRole.Host) Net?.Go(Flow.RoundIndex);
                     }
                     break;
@@ -423,6 +432,7 @@ namespace PartyRoyale.MiniGames
             Flow.EndRound(standings);
             advanceLeft = autoAdvanceSeconds;
             RoundCompleted?.Invoke(Flow.CurrentGame, System.Array.IndexOf(standings, LocalIndex) + 1);
+            Sfx.Play(standings[0] == LocalIndex ? SfxId.Win : SfxId.Lose);
 
             sb.Clear();
             for (int r = 0; r < standings.Length; r++)

@@ -381,3 +381,11 @@ MonoBehaviour:
     english: Privacy and ads
   - key: settings.privacyBtn
     english: Open
+  - key: tutorial.steer
+    english: Move your finger to steer your rickshaw
+  - key: tutorial.boost
+    english: Tap Boost for a dash. It recharges in a few seconds
+  - key: tutorial.rewards
+    english: Win coins, then buy skins in the Shop
+  - key: settings.fps
+    english: Frame rate

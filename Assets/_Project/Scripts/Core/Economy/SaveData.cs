@@ -64,6 +64,8 @@ namespace PartyRoyale.Core
         public QualityTier quality = QualityTier.High;
         public int sensitivity = 5;
         public bool showFps;
+        /// <summary>Target frame rate: 30 saves battery on low-end phones, 60 is smoother.</summary>
+        public int frameRate = 60;
     }
 
     [Serializable]
@@ -76,6 +78,8 @@ namespace PartyRoyale.Core
         /// <summary>First time the game ran on this device (interstitials wait 14 days from here). Not part of the server profile.</summary>
         public string firstPlayDate = "";
         public int interstitialShownAtMatch;
+        /// <summary>First-match tutorial: how many of its 3 tips were shown (3 = done).</summary>
+        public int tutorialStep;
         public GameSettingsData settings = new GameSettingsData();
     }
 }

@@ -136,6 +136,7 @@ namespace PartyRoyale.MiniGames
             {
                 var ev = sim.Events[e];
                 if (ev.Player != viewIndex) continue;
+                Sfx.Play(ev.Type == RaceEventType.Boosted ? SfxId.Boost : SfxId.Hit);
                 if (ev.Type == RaceEventType.HitStop) particles.Burst(at, cowHitColor, 12, space.Length(80f), 0.5f);
                 else if (ev.Type == RaceEventType.HitSlow) particles.Burst(at, slowHitColor, 8, space.Length(50f), 0.5f);
             }

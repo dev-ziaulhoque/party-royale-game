@@ -203,6 +203,10 @@ namespace PartyRoyale.Core
             new LocalizedEntry("results.doubled", "Coins doubled! +{0}"),
             new LocalizedEntry("settings.privacy", "Privacy and ads"),
             new LocalizedEntry("settings.privacyBtn", "Open"),
+            new LocalizedEntry("tutorial.steer", "Move your finger to steer your rickshaw"),
+            new LocalizedEntry("tutorial.boost", "Tap Boost for a dash. It recharges in a few seconds"),
+            new LocalizedEntry("tutorial.rewards", "Win coins, then buy skins in the Shop"),
+            new LocalizedEntry("settings.fps", "Frame rate"),
             new LocalizedEntry("invite.text", "Join my Party Royale room {0}: {1}"),
             new LocalizedEntry("invite.joining", "Joining room {0}..."),
             // Settings

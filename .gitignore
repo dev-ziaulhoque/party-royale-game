@@ -65,3 +65,5 @@ Assets/_Project/Resources.meta
 # Firebase config (secrets/IDs)
 Assets/google-services.json*
 Assets/StreamingAssets/google-services-desktop.json*
+
+/dist/

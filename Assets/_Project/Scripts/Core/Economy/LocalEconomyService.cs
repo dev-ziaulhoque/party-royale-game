@@ -79,6 +79,7 @@ namespace PartyRoyale.Core
 
         public void SaveSettings()
         {
+            if (data.settings.frameRate != 30 && data.settings.frameRate != 60) data.settings.frameRate = 60;
             data.settings.sensitivity = Mathf.Clamp(data.settings.sensitivity, GameSettingsData.MinSensitivity, GameSettingsData.MaxSensitivity);
             Persist();
             SettingsChanged?.Invoke();
@@ -277,6 +278,16 @@ namespace PartyRoyale.Core
         /// <summary>Purchases are verified by the server; offline there is nothing to verify against.</summary>
         public Task<EconomyResponse> VerifyPurchase(string productId, string purchaseToken) =>
             Done(EconomyResponse.Fail(EconomyResult.Offline));
+
+        // ---------- tutorial progress (local only) ----------
+        public int TutorialStep => data.tutorialStep;
+
+        public void SetTutorialStep(int step)
+        {
+            if (step <= data.tutorialStep) return;
+            data.tutorialStep = step;
+            Persist();
+        }
 
         // ---------- interstitial bookkeeping (local only, never synced) ----------
         public int DaysSinceFirstPlay

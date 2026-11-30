@@ -145,6 +145,7 @@ namespace PartyRoyale.MiniGames
                 var ev = sim.Pickups[e];
                 if (ev.Player != LocalIndex) continue;
                 var at = space.ToWorld(ev.X, ev.Y);
+                Sfx.Play(ev.Value > 0 ? SfxId.Collect : SfxId.Hit);
                 particles.Burst(at, ev.Value > 0 ? goodBurstColor : badPopColor, config.pickupParticles, space.Length(config.pickupParticleSpeed), 0.5f);
                 ShowPop(at, ev.Value);
             }

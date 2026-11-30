@@ -112,12 +112,19 @@ namespace PartyRoyale.Editor
                 SettingsScreen.Build(screensRoot),
             };
 
+            // Canvas splitting: parts that change every frame get their own canvas so the static UI is not rebuilt.
+            SplitCanvas(list[3].gameObject, raycast: true);   // match HUD (timer/stat change every second)
             var sm = canvas.gameObject.AddComponent<ScreenManager>();
             sm.screens = list;
             BuildNav(safe, sm);
-            var toast = BuildToast(safe);
+            var toast = BuildToast(safe, "Toast", -70f, 2f);
+            var hint = BuildToast(safe, "Hint", -130f, 4.5f);
             var fps = BuildFps(safe);
             var adOverlay = BuildAdOverlay(safe);
+            SplitCanvas(toast.gameObject, raycast: false);
+            SplitCanvas(hint.gameObject, raycast: false);
+            SplitCanvas(fps.gameObject, raycast: false);
+            SplitCanvas(adOverlay.gameObject, raycast: true);
             EventSystem();
 
             var mc = MatchSceneBuilder.BuildWorld(configs, circle, square, mat, hud);
@@ -130,6 +137,7 @@ namespace PartyRoyale.Editor
             app.screens = sm;
             app.match = mc;
             app.toast = toast;
+            app.hint = hint;
             app.fps = fps;
             app.adOverlay = adOverlay;
             app.backend = AssetDatabase.LoadAssetAtPath<BackendConfig>(ConfigAssetBuilder.Folder + "/BackendConfig.asset");
@@ -203,22 +211,29 @@ namespace PartyRoyale.Editor
             sm.nav = bar.gameObject;
         }
 
-        static Toast BuildToast(RectTransform safe)
+        static Toast BuildToast(RectTransform safe, string name, float yPx, float seconds)
         {
-            var holder = Node(safe, "Toast");
+            var holder = Node(safe, name);
             var toast = holder.gameObject.AddComponent<Toast>();
             var panel = Box(holder, "Panel", new Color(T.ink.r, T.ink.g, T.ink.b, 0.92f));
             var rt = panel.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -70f * Px);
-            rt.sizeDelta = new Vector2(320f * Px, 44f * Px);
+            rt.anchoredPosition = new Vector2(0f, yPx * Px);
+            rt.sizeDelta = new Vector2(320f * Px, 52f * Px);
             toast.text = Txt(panel.transform, "", 14f, Color.white, TextAlignmentOptions.Center, true);
             Stretch(toast.text.rectTransform, 10, 0, 10, 0);
             toast.panel = panel.gameObject;
+            toast.seconds = seconds;
             panel.gameObject.SetActive(false);
             Stretch(holder);
             return toast;
+        }
+
+        static void SplitCanvas(GameObject go, bool raycast)
+        {
+            go.AddComponent<Canvas>();
+            if (raycast) go.AddComponent<GraphicRaycaster>();
         }
 
         static AdOverlay BuildAdOverlay(RectTransform safe)

@@ -19,6 +19,7 @@ namespace PartyRoyale.UI
         public ScreenManager screens;
         public MatchController match;
         public Toast toast;
+        public Toast hint;
         public FpsCounter fps;
         public int targetFrameRate = 60;
 
@@ -28,6 +29,7 @@ namespace PartyRoyale.UI
         public BackendConfig backend;
 
         /// <summary>Offline save (always present; settings live here, and it is the economy while offline).</summary>
+        TutorialFlow tutorial;
         public LocalEconomyService Local { get; private set; }
         /// <summary>The active economy: Firebase when signed in, otherwise the local save.</summary>
         public IEconomyService Eco { get; private set; }
@@ -66,8 +68,6 @@ namespace PartyRoyale.UI
         void Awake()
         {
             UiKit.T = theme;
-            Application.targetFrameRate = targetFrameRate;
-
             var store = string.IsNullOrEmpty(SavePathOverride) ? FileSaveStore.Default() : new FileSaveStore(SavePathOverride);
             Local = new LocalEconomyService(configs.economy, store, new SystemClock());
             Eco = Local;
@@ -91,7 +91,14 @@ namespace PartyRoyale.UI
             match.showFinalPanel = false;
             match.Configure(Local, Local, Loc);
             match.MatchCompleted += OnMatchCompleted;
-            match.RoundCompleted += (game, rank) => Analytics.Log(AnalyticsEvents.RoundEnd, ("game", game.ToString()), ("rank", rank));
+            tutorial = new TutorialFlow(() => Local.TutorialStep, Local.SetTutorialStep);
+            match.IntroStarted += i => { if (i == 0) ShowTip(TutorialTip.Steer); };
+            match.PlayStarted += () => { if (match.Flow != null && match.Flow.RoundIndex == 0 && !tutorial.Done) StartCoroutine(BoostTipLater(MatchNumber)); };
+            match.RoundCompleted += (game, rank) =>
+            {
+                Analytics.Log(AnalyticsEvents.RoundEnd, ("game", game.ToString()), ("rank", rank));
+                ShowTip(TutorialTip.Rewards);
+            };
             match.QuitRequested += QuitMatch;
 
             Local.SettingsChanged += ApplySettings;
@@ -161,6 +168,22 @@ namespace PartyRoyale.UI
                 : Invites.LinkFor(roomCode);
             Analytics.Log(AnalyticsEvents.InviteSent, ("via", package ?? "sheet"));
             Invites.Share(string.Format(Loc.Get("invite.text"), code, link), package);
+        }
+
+        void ShowTip(TutorialTip tip)
+        {
+            if (tutorial.Trigger(tip) is TutorialTip t)
+            {
+                string key = t == TutorialTip.Steer ? "tutorial.steer" : t == TutorialTip.Boost ? "tutorial.boost" : "tutorial.rewards";
+                if (hint != null) hint.Show(Loc.Get(key));
+                Analytics.Log(AnalyticsEvents.TutorialStep, ("step", (int)t));
+            }
+        }
+
+        System.Collections.IEnumerator BoostTipLater(int matchNumber)
+        {
+            yield return new WaitForSeconds(TutorialFlow.BoostTipDelaySeconds);
+            if (matchNumber == MatchNumber && match.Flow != null && match.Flow.State == MatchState.Playing) ShowTip(TutorialTip.Boost);
         }
 
         string L(string key, object a) => string.Format(Loc.Get(key), a);
@@ -333,6 +356,8 @@ namespace PartyRoyale.UI
         {
             var s = Local.Settings;
             if (fps != null) fps.SetVisible(s.showFps);
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = s.frameRate == 30 ? 30 : targetFrameRate;
             AudioListener.volume = s.sound ? 1f : 0f;
         }
     }

@@ -144,6 +144,7 @@ namespace PartyRoyale.UI
             Stretch(text.rectTransform, 8, 0, 8, 0);
             Size(img, -1, Mathf.Max(hPx, MinTouchPx));
             Style(b, text, style);
+            b.onClick.AddListener(() => PartyRoyale.MiniGames.Sfx.Play(PartyRoyale.Core.SfxId.Click));
             return b;
         }
 

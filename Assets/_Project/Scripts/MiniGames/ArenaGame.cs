@@ -143,9 +143,13 @@ namespace PartyRoyale.MiniGames
                 switch (ev.Type)
                 {
                     case ArenaEventType.Eliminated:
+                        Sfx.Play(ev.Player == LocalIndex ? SfxId.FallLocal : SfxId.Fall);
                         particles.Burst(space.ToWorld(ev.X, ev.Y), playerColors[ev.Player], config.eliminationParticles,
                             space.Length(config.eliminationParticleSpeed), config.particleLife);
                         views[ev.Player].gameObject.SetActive(false);
+                        break;
+                    case ArenaEventType.Dashed:
+                        if (ev.Player == LocalIndex) Sfx.Play(SfxId.Boost);
                         break;
                     case ArenaEventType.DashHit:
                         if (UnityEngine.Random.value < config.dashHitParticleChance)

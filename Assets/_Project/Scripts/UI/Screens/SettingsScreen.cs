@@ -18,6 +18,9 @@ namespace PartyRoyale.UI
         public Button[] langButtons, qualityButtons;
         public TextMeshProUGUI[] langTexts, qualityTexts;
         public Slider sensitivity;
+        public Button[] frameButtons;
+        public TextMeshProUGUI[] frameTexts;
+        public TextMeshProUGUI frameLabel;
         public Button privacyButton, deleteButton;
         public TextMeshProUGUI privacyLabel, privacyText, deleteLabel, deleteText;
         public GameObject deleteRow;
@@ -53,6 +56,11 @@ namespace PartyRoyale.UI
                 S.sensitivity = n;
                 App.SettingsService.SaveSettings();
             });
+            for (int i = 0; i < frameButtons.Length; i++)
+            {
+                int rate = i == 0 ? 30 : 60;
+                frameButtons[i].onClick.AddListener(() => { S.frameRate = rate; Save(); });
+            }
             resetButton.onClick.AddListener(ResetProgressTapped);
             privacyButton.onClick.AddListener(PartyRoyale.Backend.ConsentService.ShowPrivacyOptions);
             deleteButton.onClick.AddListener(DeleteAccountTapped);
@@ -134,6 +142,10 @@ namespace PartyRoyale.UI
             deleteLabel.text = L("settings.account");
             if (deleteArmedUntil < 0f) deleteText.text = L("settings.deleteAccount");
             deleteRow.SetActive(App.Auth != null && App.Auth.SignedIn);
+            frameLabel.text = L("settings.fps");
+            frameTexts[0].text = "30"; frameTexts[1].text = "60";
+            Style(frameButtons[0], frameTexts[0], S.frameRate == 30 ? ButtonStyle.ChipOn : ButtonStyle.Chip);
+            Style(frameButtons[1], frameTexts[1], S.frameRate != 30 ? ButtonStyle.ChipOn : ButtonStyle.Chip);
             Toggle(soundToggle, soundText, S.sound);
             Toggle(fpsToggle, fpsText, S.showFps);
             langTexts[0].text = L("settings.english");
@@ -196,6 +208,14 @@ namespace PartyRoyale.UI
 
             var sens = Row("Steering", out s.sensLabel);
             s.sensitivity = MakeSlider(sens, GameSettingsData.MinSensitivity, GameSettingsData.MaxSensitivity);
+
+            var rate = Row("Frame rate", out s.frameLabel);
+            s.frameButtons = new Button[2];
+            s.frameTexts = new TextMeshProUGUI[2];
+            s.frameButtons[0] = Btn(rate, "30", ButtonStyle.Chip, out s.frameTexts[0]);
+            s.frameButtons[1] = Btn(rate, "60", ButtonStyle.ChipOn, out s.frameTexts[1]);
+            Size(s.frameButtons[0], 60f, 44f);
+            Size(s.frameButtons[1], 60f, 44f);
 
             var fps = Row("Show FPS", out s.fpsLabel);
             s.fpsToggle = Btn(fps, "Off", ButtonStyle.Chip, out s.fpsText);
