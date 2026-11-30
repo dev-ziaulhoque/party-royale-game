@@ -13,6 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Test ad unit IDs and Google Play test products only in development.
 - If blocked by something only a human can do (account, license, signing key, device test), stop, list exactly what is needed, and continue with what you can.
 - No features beyond the current phase. Scope creep goes to `docs/BACKLOG.md`.
+- Development runs without a physical phone: Editor Play mode, Device Simulator, Multiplayer Play Mode, Firebase Emulator Suite. A real Android device is used only for testing (performance, touch feel, Billing, App Links), mainly in Phase 8. Never block a phase on a device; list device checks as manual steps in `PHASE_<n>.md`.
 - If blocked in a phase, show the user the error log and `docs/PHASE_<n>.md`; the user will fix the next prompt.
 
 ## Definition of Done (every phase)
@@ -51,7 +52,9 @@ Unity 6.3 LTS, 2D URP template, C#, uGUI + TextMeshPro. Photon Fusion 2 (Host Mo
 
 Folder layout: `Assets/_Project/{Scripts/{Core,MiniGames,Players,UI,Net,Backend,Editor},Config,Prefabs,Scenes,Art,Audio,Tests}`.
 
-## Verification commands (adjust Unity path to this machine; confirm in Phase 0)
+## Verification commands (confirmed in Phase 0)
+
+Editor: Unity 6000.3.29f1 (arm64) at `/Applications/Unity/Hub/Editor/6000.3.29f1/Unity.app/Contents/MacOS/Unity`; set `UNITY` to that path and run from the repo root. Unity CLI 1.1.0 is at `~/.unity/bin/unity`. Close any open Editor on this project before batchmode runs. Disk space on this Mac is tight; check `df -h ~` before builds.
 
 ```bash
 Unity -batchmode -nographics -quit -projectPath . -logFile build/compile.log

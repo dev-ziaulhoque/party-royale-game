@@ -4,7 +4,7 @@ Tick a row when done and verified. If a row cannot be done, move it to `docs/BAC
 
 | ID | Feature (Guide section) | Phase | Done |
 | --- | --- | --- | --- |
-| T01 | Project, Git LFS, Android player settings, batch build (§7 P0) | 0 | [ ] |
+| T01 | Project, Git LFS, Android player settings, batch build (§7 P0) | 0 | [x] |
 | T02 | Rank points, team scoring, tie-break (§2) | 1 | [ ] |
 | T03 | Economy values, XP/level, daily, quests, shop prices, 8-tier pass (§4) | 1 | [ ] |
 | T04 | Config in ScriptableObjects (Remote Config-ready) (§4, §5) | 1 | [ ] |
