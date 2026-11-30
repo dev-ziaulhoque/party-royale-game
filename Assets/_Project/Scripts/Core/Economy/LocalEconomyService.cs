@@ -220,6 +220,89 @@ namespace PartyRoyale.Core
             return Commit(new EconomyResponse(EconomyResult.Ok, gems: -config.premiumPassGems));
         }
 
+        // ---------- ads bonuses, spin, bundles, purchases ----------
+        public int LastMatchCoins => P.lastMatchCoins;
+        public bool CanDoubleMatchReward => P.lastMatchCoins > 0 && !P.lastMatchDoubled && AdsRemainingToday > 0;
+
+        public Task<EconomyResponse> DoubleMatchReward()
+        {
+            if (!CanDoubleMatchReward) return Done(EconomyResponse.Fail(P.lastMatchDoubled ? EconomyResult.AlreadyClaimed : EconomyResult.DailyCapReached));
+            UseAdSlot();
+            P.lastMatchDoubled = true;
+            P.coins += P.lastMatchCoins;
+            return Commit(new EconomyResponse(EconomyResult.Ok, coins: P.lastMatchCoins));
+        }
+
+        public Task<EconomyResponse> Spin()
+        {
+            if (AdsRemainingToday <= 0) return Done(EconomyResponse.Fail(EconomyResult.DailyCapReached));
+            var prize = EconomyRules.PickSpinPrize(config, spinRng.NextDouble());
+            UseAdSlot();
+            var reward = new Reward { kind = prize.kind, amount = prize.amount, itemId = prize.itemId };
+            bool dup = (prize.kind == RewardKind.Skin && P.ownedSkins.Contains(prize.itemId)) ||
+                       (prize.kind == RewardKind.Trail && P.ownedTrails.Contains(prize.itemId));
+            if (dup) reward = Reward.Coins(config.spinDuplicateCoins);
+            Grant(reward);
+            return Commit(new EconomyResponse(EconomyResult.Ok,
+                coins: reward.kind == RewardKind.Coins ? reward.amount : 0,
+                gems: reward.kind == RewardKind.Gems ? reward.amount : 0, granted: reward));
+        }
+
+        readonly System.Random spinRng = new System.Random();
+
+        public bool OwnsBundle(string bundleId) => P.ownedBundles.Contains(bundleId);
+
+        public bool BundleAvailable(string bundleId)
+        {
+            var b = config.FindBundle(bundleId);
+            return b != null && !OwnsBundle(bundleId) && string.CompareOrdinal(Today, b.endDate) <= 0;
+        }
+
+        public Task<EconomyResponse> BuyBundle(string bundleId)
+        {
+            var b = config.FindBundle(bundleId);
+            if (b == null) return Done(EconomyResponse.Fail(EconomyResult.UnknownItem));
+            if (OwnsBundle(bundleId)) return Done(EconomyResponse.Fail(EconomyResult.AlreadyOwned));
+            if (string.CompareOrdinal(Today, b.endDate) > 0) return Done(EconomyResponse.Fail(EconomyResult.NotReady));
+            if (P.coins < b.price) return Done(EconomyResponse.Fail(EconomyResult.NotEnoughCoins));
+            P.coins -= b.price;
+            P.ownedBundles.Add(bundleId);
+            Grant(Reward.Skin(b.skinId));
+            Grant(Reward.Trail(b.trailId));
+            P.skin = b.skinId;
+            P.trail = b.trailId;
+            return Commit(new EconomyResponse(EconomyResult.Ok, coins: -b.price));
+        }
+
+        /// <summary>Purchases are verified by the server; offline there is nothing to verify against.</summary>
+        public Task<EconomyResponse> VerifyPurchase(string productId, string purchaseToken) =>
+            Done(EconomyResponse.Fail(EconomyResult.Offline));
+
+        // ---------- interstitial bookkeeping (local only, never synced) ----------
+        public int DaysSinceFirstPlay
+        {
+            get
+            {
+                if (!DateTime.TryParse(data.firstPlayDate, out var first)) return 0;
+                return Math.Max(0, (clock.Now.Date - first.Date).Days);
+            }
+        }
+
+        public bool InterstitialDue(int matchesPlayed) =>
+            InterstitialPolicy.ShouldShow(matchesPlayed, DaysSinceFirstPlay, data.interstitialShownAtMatch, config);
+
+        public void MarkInterstitialShown(int matchesPlayed)
+        {
+            data.interstitialShownAtMatch = matchesPlayed;
+            Persist();
+        }
+
+        void UseAdSlot()
+        {
+            if (P.adsDate != Today) { P.adsDate = Today; P.adsWatchedToday = 0; }
+            P.adsWatchedToday++;
+        }
+
         public Task<EconomyResponse> SubmitMatchResult(MatchResultInput input)
         {
             // Same sanity checks the server will do (Build Guide section 9).
@@ -236,6 +319,8 @@ namespace PartyRoyale.Core
             P.matchesPlayed++;
             P.roundsWon += input.RoundWins;
             P.itemsCollected += input.ItemsCollected;
+            P.lastMatchCoins = reward.Coins;
+            P.lastMatchDoubled = false;
             RollQuestsIfNewDay();
             P.questMatches++;
             P.questRoundsWon += input.RoundWins;
@@ -332,7 +417,9 @@ namespace PartyRoyale.Core
             if (!p.ownedTrails.Contains(trail)) p.ownedTrails.Insert(0, trail);
             if (!p.ownedSkins.Contains(p.skin)) p.skin = skin;
             if (!p.ownedTrails.Contains(p.trail)) p.trail = trail;
+            p.ownedBundles ??= new List<string>();
             d.settings ??= new GameSettingsData();
+            if (string.IsNullOrEmpty(d.firstPlayDate)) { d.firstPlayDate = clock.Now.ToString("yyyy-MM-dd"); needsSave = true; }
             d.version = SaveData.CurrentVersion;
         }
 

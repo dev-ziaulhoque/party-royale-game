@@ -8,7 +8,8 @@
         "UnityEditor.TestRunner",
         "PartyRoyale.Net",
         "PartyRoyale.MiniGames",
-        "PartyRoyale.Players"
+        "PartyRoyale.Players",
+        "PartyRoyale.Backend"
     ],
     "includePlatforms": [
         "Editor"

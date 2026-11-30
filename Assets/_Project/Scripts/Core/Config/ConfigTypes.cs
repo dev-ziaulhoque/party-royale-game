@@ -64,4 +64,50 @@ namespace PartyRoyale.Core
         public PassTierDef() { }
         public PassTierDef(Reward free, Reward premium) { this.free = free; this.premium = premium; }
     }
+
+    [Serializable]
+    public class SpinPrize
+    {
+        public RewardKind kind;
+        public int amount;
+        public string itemId;
+        public int weight = 1;
+
+        public SpinPrize() { }
+        public SpinPrize(RewardKind kind, int amount, string itemId, int weight)
+        {
+            this.kind = kind; this.amount = amount; this.itemId = itemId; this.weight = weight;
+        }
+    }
+
+    /// <summary>Limited-time shop bundle: a skin and a trail together for less than their separate price.</summary>
+    [Serializable]
+    public class BundleDef
+    {
+        public string id;
+        public string titleKey;
+        public string skinId;
+        public string trailId;
+        public int price;
+        /// <summary>Last day the bundle can be bought, yyyy-MM-dd (Dhaka time online, local offline).</summary>
+        public string endDate;
+
+        public BundleDef() { }
+        public BundleDef(string id, string titleKey, string skinId, string trailId, int price, string endDate)
+        {
+            this.id = id; this.titleKey = titleKey; this.skinId = skinId; this.trailId = trailId; this.price = price; this.endDate = endDate;
+        }
+    }
+
+    /// <summary>Google Play product → what the server grants after verifying the purchase.</summary>
+    [Serializable]
+    public class IapProductDef
+    {
+        public string id;
+        public int gems;
+        public bool premiumPass;
+
+        public IapProductDef() { }
+        public IapProductDef(string id, int gems, bool premiumPass) { this.id = id; this.gems = gems; this.premiumPass = premiumPass; }
+    }
 }

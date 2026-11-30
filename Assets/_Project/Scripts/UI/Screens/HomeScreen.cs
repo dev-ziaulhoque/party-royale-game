@@ -1,4 +1,3 @@
-using System.Collections;
 using PartyRoyale.Core;
 using TMPro;
 using UnityEngine;
@@ -17,8 +16,6 @@ namespace PartyRoyale.UI
         public Button playButton, dailyButton, adButton;
         public TextMeshProUGUI dailyLabel, adLabel, dailyTitle, questsTitle, playLabel;
         public RectTransform daysRow, questsRoot;
-        public GameObject adOverlay;
-        public TextMeshProUGUI adCount, adTitle, adNote;
 
         Image[] dayBoxes;
         TextMeshProUGUI[] dayTexts;
@@ -37,7 +34,6 @@ namespace PartyRoyale.UI
             playButton.onClick.AddListener(() => App.screens.Show(ScreenId.Mode));
             dailyButton.onClick.AddListener(ClaimDaily);
             adButton.onClick.AddListener(WatchAd);
-            adOverlay.SetActive(false);
             App.ServicesChanged += () => { if (Visible) Refresh(); };
             App.Local.Changed += () => { if (Visible) Refresh(); };
         }
@@ -150,35 +146,21 @@ namespace PartyRoyale.UI
         async void ClaimQuest(string id)
         {
             var r = await App.Eco.ClaimQuest(id);
-            if (r.Ok) App.Toast(L("toast.coins", r.Coins));
+            if (r.Ok) { App.Analytics.Log(AnalyticsEvents.QuestClaim, ("quest", id)); App.Toast(L("toast.coins", r.Coins)); }
         }
 
-        void WatchAd()
+        async void WatchAd()
         {
             if (adBusy) return;
             if (App.Eco.AdsRemainingToday <= 0) { App.Toast(L("toast.adCap")); return; }
-            StartCoroutine(DemoAd());
-        }
-
-        /// <summary>Demo ad countdown (prototype). Phase 7 replaces this with an AdMob rewarded ad.</summary>
-        IEnumerator DemoAd()
-        {
             adBusy = true;
             adButton.interactable = false;
-            adTitle.text = L("home.adTitle");
-            adNote.text = L("home.adNote");
-            adOverlay.SetActive(true);
-            for (int n = 3; n > 0; n--)
+            if (await App.WatchRewardedAsync("home_coins"))
             {
-                adCount.text = n.ToString();
-                yield return new WaitForSecondsRealtime(1f);
+                var r = await App.Eco.GrantAdReward();
+                App.Toast(r.Ok ? L("toast.adCoins", r.Coins) : L("toast.adCap"));
             }
-            adOverlay.SetActive(false);
             adBusy = false;
-            var task = App.Eco.GrantAdReward();
-            yield return new WaitUntil(() => task.IsCompleted);
-            if (task.Result.Ok) App.Toast(L("toast.adCoins", task.Result.Coins));
-            else App.Toast(L("toast.adCap"));
             Refresh();
         }
 
@@ -237,16 +219,6 @@ namespace PartyRoyale.UI
             s.questsRoot = Node(quests.transform, "List");
             V(s.questsRoot, 4f);
 
-            // Demo ad overlay
-            var ov = Box(root, "AdOverlay", new Color(0.04f, 0.08f, 0.1f, 0.92f), false);
-            ov.raycastTarget = true;
-            Stretch(ov.rectTransform);
-            V(ov, 10f, 40f, TextAnchor.MiddleCenter);
-            s.adTitle = Txt(ov.transform, "Rewarded ad (demo)", 14f, Color.white, TextAlignmentOptions.Center);
-            s.adCount = Txt(ov.transform, "3", 60f, Color.white, TextAlignmentOptions.Center, true);
-            s.adNote = Txt(ov.transform, "Reward arrives when the ad ends", 14f, Color.white, TextAlignmentOptions.Center);
-            s.adOverlay = ov.gameObject;
-            ov.gameObject.SetActive(false);
             return s;
         }
     }

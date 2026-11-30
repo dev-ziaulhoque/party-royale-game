@@ -8,7 +8,9 @@
         "Unity.InputSystem",
         "UnityEngine.UI",
         "PartyRoyale.UI",
-        "Unity.TextMeshPro"
+        "Unity.TextMeshPro",
+        "PartyRoyale.Backend",
+        "PartyRoyale.Net"
     ],
     "includePlatforms": [
         "Editor"

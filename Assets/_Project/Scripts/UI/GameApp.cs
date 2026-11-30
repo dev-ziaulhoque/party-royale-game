@@ -34,6 +34,10 @@ namespace PartyRoyale.UI
         public ISettingsService SettingsService => Local;
         public IFriendsService Friends { get; private set; }
         public IAuthService Auth { get; private set; }
+        public IAdService Ads { get; private set; }
+        public IIapService Iap { get; private set; }
+        public IAnalytics Analytics { get; private set; } = new NullAnalytics();
+        public AdOverlay adOverlay;
         public InviteService Invites { get; private set; }
         public bool Online => Auth != null && Auth.SignedIn && Eco is FirebaseEconomyService;
         /// <summary>Raised when Eco/Friends swap between offline and online so screens refresh.</summary>
@@ -70,9 +74,13 @@ namespace PartyRoyale.UI
             Friends = Local;
             Loc = new Localization(configs.localization);
             Loc.SetLanguage(Local.Settings.language);
+            if (adOverlay != null) adOverlay.localize = Loc.Get;
+            Ads = new DemoAdService(() => adOverlay != null ? adOverlay.ShowAsync() : Task.FromResult(true));
+            Iap = new OfflineIapService(configs.economy);
             Invites = new InviteService(backend != null ? backend : ScriptableObject.CreateInstance<BackendConfig>());
             Invites.RoomCodeReceived += code =>
             {
+                Analytics.Log(AnalyticsEvents.InviteJoined, ("room", code));
                 PendingRoomCode = code;
                 Toast(L("invite.joining", code));
                 RoomInvite?.Invoke(code);
@@ -83,6 +91,7 @@ namespace PartyRoyale.UI
             match.showFinalPanel = false;
             match.Configure(Local, Local, Loc);
             match.MatchCompleted += OnMatchCompleted;
+            match.RoundCompleted += (game, rank) => Analytics.Log(AnalyticsEvents.RoundEnd, ("game", game.ToString()), ("rank", rank));
             match.QuitRequested += QuitMatch;
 
             Local.SettingsChanged += ApplySettings;
@@ -94,7 +103,53 @@ namespace PartyRoyale.UI
         {
             screens.Show(ScreenId.Home);
             Invites.Init();
+            await StartServicesAsync();
+        }
+
+        /// <summary>Ads + store (Android devices) and Firebase. Each part falls back quietly when unavailable.</summary>
+        async Task StartServicesAsync()
+        {
+            bool consent = false;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            var admob = await AdMobAdService.CreateAsync(backend != null ? backend : ScriptableObject.CreateInstance<BackendConfig>());
+            if (admob != null) { Ads = admob; consent = true; }
+#endif
             await GoOnlineAsync();
+            if (Online)
+            {
+                Analytics = new FirebaseAnalyticsService(consent);
+                Analytics.SetUser(Auth.UserId);
+            }
+#if UNITY_ANDROID && !UNITY_EDITOR
+            var iap = new UnityIapService(configs.economy, VerifyPurchaseAsync);
+            Iap = iap;
+            iap.ProductsChanged += () => ServicesChanged?.Invoke();
+            await iap.InitAsync();
+#endif
+        }
+
+        async Task<bool> VerifyPurchaseAsync(string productId, string token)
+        {
+            var r = await Eco.VerifyPurchase(productId, token);
+            return r.Ok || r.Result == EconomyResult.AlreadyOwned;
+        }
+
+        /// <summary>Shows a rewarded ad (real AdMob on a phone, a 3 s demo elsewhere). True when the reward was earned.</summary>
+        public async Task<bool> WatchRewardedAsync(string placement)
+        {
+            if (!Ads.RewardedReady) { Toast(Loc.Get("home.adNotReady")); return false; }
+            bool ok = await Ads.ShowRewardedAsync();
+            if (ok) Analytics.Log(AnalyticsEvents.AdRewarded, ("placement", placement));
+            return ok;
+        }
+
+        /// <summary>Between matches only (never mid-round): an interstitial every few matches, not in the first two weeks.</summary>
+        public async Task MaybeShowInterstitialAsync()
+        {
+            int played = Eco.LifetimeMatchesPlayed;
+            if (!Ads.InterstitialReady || !Local.InterstitialDue(played)) return;
+            Local.MarkInterstitialShown(played);
+            await Ads.ShowInterstitialAsync();
         }
 
         /// <summary>Shares an invite through the Android share sheet (aimed at an app when its package is given).</summary>
@@ -104,6 +159,7 @@ namespace PartyRoyale.UI
             string link = string.IsNullOrEmpty(roomCode)
                 ? $"https://{(backend != null ? backend.inviteDomain : "example.com")}/f/{Friends.MyFriendCode}"
                 : Invites.LinkFor(roomCode);
+            Analytics.Log(AnalyticsEvents.InviteSent, ("via", package ?? "sheet"));
             Invites.Share(string.Format(Loc.Get("invite.text"), code, link), package);
         }
 
@@ -218,6 +274,7 @@ namespace PartyRoyale.UI
         {
             LastMatchSettings = settings;
             MatchNumber++;
+            Analytics.Log(AnalyticsEvents.MatchStart, ("mode", settings.Mode.ToString()));
             screens.Show(ScreenId.Match);
             match.StartMatch(settings, null);
         }
@@ -232,6 +289,12 @@ namespace PartyRoyale.UI
                 return;
             }
             if (LastMatchSettings == null) { screens.Show(ScreenId.Mode); return; }
+            _ = PlayAgainOfflineAsync();
+        }
+
+        async Task PlayAgainOfflineAsync()
+        {
+            await MaybeShowInterstitialAsync();
             StartMatch(LastMatchSettings);
         }
 
@@ -242,11 +305,12 @@ namespace PartyRoyale.UI
             screens.Show(ScreenId.Home);
         }
 
-        public void LeaveResults()
+        public async void LeaveResults()
         {
             _ = LeaveRoomAsync();
             match.Abort();
             screens.Show(ScreenId.Home);
+            await MaybeShowInterstitialAsync();
         }
 
         /// <summary>An invite link was opened: join that room (needs online rooms).</summary>
@@ -260,6 +324,7 @@ namespace PartyRoyale.UI
 
         void OnMatchCompleted(MatchController m)
         {
+            if (m.Summary.HasValue) Analytics.Log(AnalyticsEvents.MatchEnd, ("mode", m.Settings.Mode.ToString()), ("rank", m.Summary.Value.LocalPlacement));
             m.HideGames();
             screens.Show(ScreenId.Results);
         }

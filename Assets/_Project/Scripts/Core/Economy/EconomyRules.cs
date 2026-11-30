@@ -34,6 +34,36 @@ namespace PartyRoyale.Core
             return new MatchReward(coins, xp, gems);
         }
 
+        /// <summary>Weighted pick from the spin table; <paramref name="roll"/> is uniform in [0,1).</summary>
+        public static SpinPrize PickSpinPrize(EconomyConfig c, double roll)
+        {
+            int total = 0;
+            foreach (var p in c.spinTable) total += Math.Max(0, p.weight);
+            double target = Math.Min(Math.Max(roll, 0.0), 0.999999) * total;
+            double acc = 0;
+            foreach (var p in c.spinTable)
+            {
+                acc += Math.Max(0, p.weight);
+                if (target < acc) return p;
+            }
+            return c.spinTable[c.spinTable.Length - 1];
+        }
+
         public static string PassKey(int tier, PassTrack track) => (track == PassTrack.Free ? "f" : "p") + tier;
+    }
+}
+
+namespace PartyRoyale.Core
+{
+    /// <summary>
+    /// Interstitial rules (Build Guide section 10): one every N finished matches, none during the first
+    /// grace days, and only between matches (never mid-round; callers show it on Results/Home).
+    /// </summary>
+    public static class InterstitialPolicy
+    {
+        public static bool ShouldShow(int matchesPlayed, int daysSinceFirstPlay, int shownAtMatch, EconomyConfig c) =>
+            matchesPlayed > 0 &&
+            daysSinceFirstPlay >= c.interstitialGraceDays &&
+            matchesPlayed - shownAtMatch >= c.interstitialEveryMatches;
     }
 }

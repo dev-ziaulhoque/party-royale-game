@@ -112,6 +112,22 @@ namespace PartyRoyale.Core
 
         Task<EconomyResponse> SubmitMatchResult(MatchResultInput input);
 
+        /// <summary>Coins from the last match, and whether the rewarded-ad bonus (same amount again) is still available.</summary>
+        int LastMatchCoins { get; }
+        bool CanDoubleMatchReward { get; }
+        /// <summary>Call after the player watched a rewarded ad. Uses one of the daily ad slots.</summary>
+        Task<EconomyResponse> DoubleMatchReward();
+
+        /// <summary>Free spin after a rewarded ad: weighted prize from the spin table. Uses one daily ad slot.</summary>
+        Task<EconomyResponse> Spin();
+
+        bool OwnsBundle(string bundleId);
+        bool BundleAvailable(string bundleId);
+        Task<EconomyResponse> BuyBundle(string bundleId);
+
+        /// <summary>Hands a Google Play purchase to the server for verification; the server grants gems or the pass.</summary>
+        Task<EconomyResponse> VerifyPurchase(string productId, string purchaseToken);
+
         Task ResetProgress();
     }
 }

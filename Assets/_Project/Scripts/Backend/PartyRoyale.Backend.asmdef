@@ -3,7 +3,8 @@
     "rootNamespace": "PartyRoyale.Backend",
     "references": [
         "PartyRoyale.Core",
-        "Firebase.Functions"
+        "Firebase.Functions",
+        "Unity.Purchasing"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

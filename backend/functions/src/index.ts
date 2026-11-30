@@ -3,6 +3,9 @@
  * clients can read their own documents but every change goes through these functions
  * (Build Guide section 9). App Check is enforced outside the emulator.
  */
+import { createHash } from "node:crypto";
+import { androidpublisher } from "@googleapis/androidpublisher";
+import { GoogleAuth } from "google-auth-library";
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore, Transaction, DocumentReference } from "firebase-admin/firestore";
@@ -98,6 +101,13 @@ export const claimQuest = onCall(opts, (req) =>
  */
 export const grantAdReward = onCall(opts, (req) => mutate(uidOf(req), (p, now) => ({ coins: eco.grantAd(p, now) })));
 
+export const doubleMatchReward = onCall(opts, (req) => mutate(uidOf(req), (p, now) => ({ coins: eco.doubleMatchReward(p, now) })));
+
+export const spin = onCall(opts, (req) => mutate(uidOf(req), (p, now) => ({ reward: eco.spin(p, now) })));
+
+export const buyBundle = onCall(opts, (req) =>
+  mutate(uidOf(req), (p, now) => ({ price: eco.buyBundle(p, String(req.data?.id ?? ""), now) })));
+
 export const buyItem = onCall(opts, (req) =>
   mutate(uidOf(req), (p) => ({ price: eco.buyItem(p, kindOf(req.data?.kind), String(req.data?.id ?? "")) })));
 
@@ -138,13 +148,38 @@ export const createFriend = onCall(opts, async (req) => {
 });
 
 /**
- * Google Play purchase verification. Stub until Phase 7, which verifies the purchase token with the
- * Google Play Developer API and grants gems / premium exactly once.
+ * Google Play purchase verification. The client sends the purchase token; the server asks the Google Play
+ * Developer API whether it is a real, paid purchase, grants it exactly once (token stored in purchases/{hash}),
+ * and the client then acknowledges/consumes it with the store. In the emulator tokens starting with "test-"
+ * are accepted so the flow can be tested without Google credentials.
  */
-export const verifyPurchase = onCall(opts, (req) => {
-  uidOf(req);
-  throw new HttpsError("unimplemented", "Purchases are verified from Phase 7");
+export const verifyPurchase = onCall(opts, async (req) => {
+  const uid = uidOf(req);
+  const productId = String(req.data?.productId ?? "");
+  const token = String(req.data?.purchaseToken ?? "");
+  if (!eco.config.iapProducts.some((x) => x.id === productId)) throw new HttpsError("not-found", "Unknown product");
+  if (token.length < 8) throw new HttpsError("invalid-argument", "Missing purchase token");
+  const ok = await verifyWithPlay(productId, token);
+  if (!ok) throw new HttpsError("permission-denied", "Purchase could not be verified");
+  const key = createHash("sha256").update(token).digest("hex");
+  const purchaseRef = db.collection("purchases").doc(key);
+  return mutate(uid, async (p, now, tx) => {
+    const seen = await tx.get(purchaseRef);
+    if (seen.exists) throw new eco.EconomyError("already-exists", "Purchase already redeemed");
+    tx.set(purchaseRef, { uid, productId, at: now });
+    return eco.grantPurchase(p, productId);
+  });
 });
+
+async function verifyWithPlay(productId: string, token: string): Promise<boolean> {
+  if (isEmulator) return token.startsWith("test-");
+  const packageName = process.env.PLAY_PACKAGE_NAME;
+  if (!packageName) throw new HttpsError("failed-precondition", "PLAY_PACKAGE_NAME is not configured");
+  const auth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/androidpublisher"] });
+  const publisher = androidpublisher({ version: "v3", auth });
+  const res = await publisher.purchases.products.get({ packageName, productId, token });
+  return res.data.purchaseState === 0; // 0 = purchased
+}
 
 /** Deletes the player's data and auth account (Play policy: in-app account deletion). */
 export const deleteAccount = onCall(opts, async (req) => {

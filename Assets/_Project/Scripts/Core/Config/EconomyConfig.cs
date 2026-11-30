@@ -30,6 +30,39 @@ namespace PartyRoyale.Core
         public int adRewardCoins = 50;
         public int adDailyCap = 5;
 
+        [Header("Interstitial ads (Build Guide section 10)")]
+        [Tooltip("Show one every N finished matches...")]
+        public int interstitialEveryMatches = 3;
+        [Tooltip("...but never during the first days after install.")]
+        public int interstitialGraceDays = 14;
+
+        [Header("Free spin (watch a rewarded ad)")]
+        public int spinDuplicateCoins = 100;
+        public SpinPrize[] spinTable =
+        {
+            new SpinPrize(RewardKind.Coins, 50, "", 35),
+            new SpinPrize(RewardKind.Coins, 100, "", 30),
+            new SpinPrize(RewardKind.Coins, 200, "", 10),
+            new SpinPrize(RewardKind.Gems, 2, "", 15),
+            new SpinPrize(RewardKind.Skin, 0, "lal", 5),
+            new SpinPrize(RewardKind.Trail, 0, "mint", 5),
+        };
+
+        [Header("Limited-time bundles")]
+        public BundleDef[] bundles =
+        {
+            new BundleDef("starter", "bundle.starter", "golap", "star", 900, "2027-01-31"),
+        };
+
+        [Header("Google Play products (ids must match the Play Console)")]
+        public IapProductDef[] iapProducts =
+        {
+            new IapProductDef("gems_20", 20, false),
+            new IapProductDef("gems_60", 60, false),
+            new IapProductDef("gems_150", 150, false),
+            new IapProductDef("premium_pass_s1", 0, true),
+        };
+
         [Header("Quests (progress and claims reset every local day when true)")]
         public bool questsResetDaily = true;
         public QuestDef[] quests =
@@ -90,6 +123,18 @@ namespace PartyRoyale.Core
         {
             foreach (var c in Catalog(kind))
                 if (c.id == id) return c;
+            return null;
+        }
+
+        public BundleDef FindBundle(string id)
+        {
+            foreach (var b in bundles) if (b.id == id) return b;
+            return null;
+        }
+
+        public IapProductDef FindProduct(string id)
+        {
+            foreach (var p in iapProducts) if (p.id == id) return p;
             return null;
         }
 

@@ -19,6 +19,11 @@ namespace PartyRoyale.Core
         [Tooltip("Seconds to wait for Firebase before staying offline.")]
         public float startupTimeout = 8f;
 
+        [Header("AdMob (Google TEST ids until release; replace in AdMob console ids before publishing)")]
+        public string admobAppIdAndroid = "ca-app-pub-3940256099942544~3347511713";
+        public string rewardedUnitId = "ca-app-pub-3940256099942544/5224354917";
+        public string interstitialUnitId = "ca-app-pub-3940256099942544/1033173712";
+
         [Header("Invites (Android App Links)")]
         [Tooltip("Your domain, e.g. your-project.web.app (Firebase Hosting works). Must host /.well-known/assetlinks.json.")]
         public string inviteDomain = "YOUR_PROJECT.web.app";

@@ -15,7 +15,8 @@ namespace PartyRoyale.UI
     {
         public TextMeshProUGUI finalLabel, title;
         public RectTransform rewards, list;
-        public Button homeButton, againButton, challengeButton;
+        public Button homeButton, againButton, challengeButton, doubleButton;
+        public TextMeshProUGUI doubleLabel;
         public TextMeshProUGUI homeLabel, againLabel, challengeLabel;
 
         int lastPaidMatch = -1;
@@ -30,6 +31,7 @@ namespace PartyRoyale.UI
             base.Init(app);
             homeButton.onClick.AddListener(App.LeaveResults);
             againButton.onClick.AddListener(App.PlayAgain);
+            doubleButton.onClick.AddListener(DoubleCoins);
             challengeButton.onClick.AddListener(() =>
             {
                 Debug.Log("[PartyRoyale] Challenge-a-friend stub (Phase 6 invites)");
@@ -70,9 +72,29 @@ namespace PartyRoyale.UI
             if (r.Ok && r.LeveledUp) App.Toast(L("toast.levelUp", r.LevelAfter));
         }
 
+        async void DoubleCoins()
+        {
+            doubleButton.interactable = false;
+            if (await App.WatchRewardedAsync("double_match"))
+            {
+                var r = await App.Eco.DoubleMatchReward();
+                if (r.Ok) App.Toast(L("results.doubled", r.Coins));
+            }
+            RefreshDouble();
+        }
+
+        void RefreshDouble()
+        {
+            bool can = App.Eco.CanDoubleMatchReward;
+            doubleButton.gameObject.SetActive(can);
+            doubleButton.interactable = can;
+            if (can) doubleLabel.text = L("results.double", App.Eco.LastMatchCoins);
+        }
+
         void ShowRewards(EconomyResponse r)
         {
             ClearChildren(rewards);
+            RefreshDouble();
             if (!r.Ok) return;
             RewardChip(L("results.coins", r.Coins), T.gold);
             RewardChip(L("results.xp", r.Xp), T.jade);
@@ -165,6 +187,7 @@ namespace PartyRoyale.UI
             Size(scrollHolder, -1, 100f, -1, 1f);
             Scroll(scrollHolder, out s.list, 6f, 0f);
 
+            s.doubleButton = Btn(body, "Watch ad: double coins", ButtonStyle.Dark, out s.doubleLabel);
             s.challengeButton = Btn(body, "Challenge a friend", ButtonStyle.Gold, out s.challengeLabel);
             var bottom = ScreenBuild.Row(body, "Buttons", 8f, 56f);
             s.homeButton = Btn(bottom, "Home", ButtonStyle.Normal, out s.homeLabel, 56f);

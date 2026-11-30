@@ -119,3 +119,55 @@ test("friend codes", () => {
   assert.ok(eco.isFriendCode(eco.randomFriendCode()));
   assert.ok(!eco.isFriendCode("ab12cd"));
 });
+
+test("double match reward: once, uses an ad slot", () => {
+  const p = fresh();
+  assert.throws(() => eco.doubleMatchReward(p, T0), /Nothing/);
+  eco.applyMatch(p, match(1, 1), T0);
+  const coins = p.coins;
+  assert.equal(eco.doubleMatchReward(p, T0), 170);
+  assert.equal(p.coins, coins + 170);
+  assert.equal(p.adsWatchedToday, 1);
+  assert.throws(() => eco.doubleMatchReward(p, T0), /Nothing/);
+});
+
+test("ad slots are shared by ads, double reward and spin (cap 5)", () => {
+  const p = fresh();
+  for (let i = 0; i < 4; i++) eco.grantAd(p, T0);
+  eco.spin(p, T0, 0.1);
+  assert.throws(() => eco.spin(p, T0, 0.1), /cap/);
+});
+
+test("spin picks by weight; duplicates become coins", () => {
+  assert.deepEqual({ k: eco.pickSpinPrize(0).kind, a: eco.pickSpinPrize(0).amount }, { k: 0, a: 50 });
+  assert.equal(eco.pickSpinPrize(0.999).kind, 3, "last prize is the trail");
+  const p = fresh();
+  const r = eco.spin(p, T0, 0.93); // skin lal (weights 35,30,10,15,5,5 → 0.90-0.95)
+  assert.equal(r.kind, 2);
+  assert.ok(p.ownedSkins.includes("lal"));
+  const again = eco.spin(p, T0, 0.93);
+  assert.deepEqual([again.kind, again.amount], [0, eco.config.spinDuplicateCoins]);
+});
+
+test("bundle buy: price, both items, once, expiry", () => {
+  const p = fresh();
+  p.coins = 1000;
+  assert.equal(eco.buyBundle(p, "starter", T0), 900);
+  assert.equal(p.coins, 100);
+  assert.ok(p.ownedSkins.includes("golap") && p.ownedTrails.includes("star"));
+  assert.equal(p.skin, "golap");
+  assert.throws(() => eco.buyBundle(p, "starter", T0), /Already/);
+  const q = fresh();
+  q.coins = 5000;
+  assert.throws(() => eco.buyBundle(q, "starter", Date.UTC(2027, 1, 10)), /expired/);
+  assert.throws(() => eco.buyBundle(q, "nope", T0), /Unknown/);
+});
+
+test("purchases grant gems or premium", () => {
+  const p = fresh();
+  assert.deepEqual(eco.grantPurchase(p, "gems_60"), { gems: 60, premium: false });
+  assert.equal(p.gems, 120);
+  eco.grantPurchase(p, "premium_pass_s1");
+  assert.ok(p.premiumPass);
+  assert.throws(() => eco.grantPurchase(p, "gems_9999"), /Unknown/);
+});

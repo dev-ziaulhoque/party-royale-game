@@ -97,6 +97,8 @@ namespace PartyRoyale.MiniGames
         public NetRole Role { get; private set; }
         public IMatchNet Net { get; set; }
         public event Action<MatchController> MatchCompleted;
+        /// <summary>A round ended: the mini-game and the local player's rank (1-8).</summary>
+        public event Action<MiniGameId, int> RoundCompleted;
         /// <summary>The player pressed Quit in the HUD. Without a listener the match restarts.</summary>
         public event Action QuitRequested;
 
@@ -420,6 +422,7 @@ namespace PartyRoyale.MiniGames
             localItems += game.ItemsCollectedBy(LocalIndex);
             Flow.EndRound(standings);
             advanceLeft = autoAdvanceSeconds;
+            RoundCompleted?.Invoke(Flow.CurrentGame, System.Array.IndexOf(standings, LocalIndex) + 1);
 
             sb.Clear();
             for (int r = 0; r < standings.Length; r++)

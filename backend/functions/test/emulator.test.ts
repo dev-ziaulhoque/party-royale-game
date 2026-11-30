@@ -59,7 +59,22 @@ test("callables own the economy; rules block client writes", { skip: !running },
     assert.ok((await getDoc(doc(b.db, "users", b.uid, "friends", a.uid))).exists());
     await assert.rejects(a.call("createFriend", { code: bBoot.profile.friendCode }), /Already/);
 
-    await assert.rejects(a.call("verifyPurchase", {}), /Phase 7/);
+    // Purchases: verified once per token; real Google verification is skipped in the emulator ("test-" tokens).
+    await assert.rejects(a.call("verifyPurchase", { productId: "gems_20", purchaseToken: "real-looking-token" }), /verified/);
+    const gemsBefore = (await a.call("bootstrapProfile")).profile.gems;
+    const bought = await a.call("verifyPurchase", { productId: "gems_20", purchaseToken: "test-token-0001" });
+    assert.equal(bought.profile.gems, gemsBefore + 20);
+    await assert.rejects(a.call("verifyPurchase", { productId: "gems_20", purchaseToken: "test-token-0001" }), /already redeemed/);
+    const prem = await a.call("verifyPurchase", { productId: "premium_pass_s1", purchaseToken: "test-token-0002" });
+    assert.equal(prem.profile.premiumPass, true);
+
+    // Ad bonus after a match, spin and bundle through the callables.
+    const dbl = await a.call("doubleMatchReward");
+    assert.equal(dbl.result.coins, 180);
+    await assert.rejects(a.call("doubleMatchReward"), /Nothing/);
+    const sp = await a.call("spin");
+    assert.ok(sp.result.reward);
+    await assert.rejects(a.call("buyBundle", { id: "starter" }), /Not enough coins/);
 
     // Account deletion removes data.
     await b.call("deleteAccount");

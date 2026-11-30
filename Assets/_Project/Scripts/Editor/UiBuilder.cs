@@ -117,6 +117,7 @@ namespace PartyRoyale.Editor
             BuildNav(safe, sm);
             var toast = BuildToast(safe);
             var fps = BuildFps(safe);
+            var adOverlay = BuildAdOverlay(safe);
             EventSystem();
 
             var mc = MatchSceneBuilder.BuildWorld(configs, circle, square, mat, hud);
@@ -130,6 +131,7 @@ namespace PartyRoyale.Editor
             app.match = mc;
             app.toast = toast;
             app.fps = fps;
+            app.adOverlay = adOverlay;
             app.backend = AssetDatabase.LoadAssetAtPath<BackendConfig>(ConfigAssetBuilder.Folder + "/BackendConfig.asset");
 
             EditorSceneManager.SaveScene(scene, MainScenePath);
@@ -217,6 +219,22 @@ namespace PartyRoyale.Editor
             panel.gameObject.SetActive(false);
             Stretch(holder);
             return toast;
+        }
+
+        static AdOverlay BuildAdOverlay(RectTransform safe)
+        {
+            var holder = Stretch(Node(safe, "AdOverlay"));
+            var overlay = holder.gameObject.AddComponent<AdOverlay>();
+            var ov = Box(holder, "Panel", new Color(0.04f, 0.08f, 0.1f, 0.94f), false);
+            ov.raycastTarget = true;
+            Stretch(ov.rectTransform);
+            V(ov, 10f, 40f, TextAnchor.MiddleCenter);
+            overlay.title = Txt(ov.transform, "Rewarded ad (demo)", 14f, Color.white, TextAlignmentOptions.Center);
+            overlay.count = Txt(ov.transform, "3", 60f, Color.white, TextAlignmentOptions.Center, true);
+            overlay.note = Txt(ov.transform, "Reward arrives when the ad ends", 14f, Color.white, TextAlignmentOptions.Center);
+            overlay.panel = ov.gameObject;
+            ov.gameObject.SetActive(false);
+            return overlay;
         }
 
         static FpsCounter BuildFps(RectTransform safe)

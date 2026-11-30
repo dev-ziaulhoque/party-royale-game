@@ -9,6 +9,9 @@ import economyJson from "./economy.json";
 export type RewardKind = 0 | 1 | 2 | 3; // Coins, Gems, Skin, Trail (C# RewardKind order)
 export interface Reward { kind: RewardKind; amount: number; itemId: string }
 export interface Cosmetic { id: string; displayName: string; colorHex: string; price: number }
+export interface SpinPrize { kind: RewardKind; amount: number; itemId: string; weight: number }
+export interface BundleDef { id: string; titleKey: string; skinId: string; trailId: string; price: number; endDate: string }
+export interface IapProductDef { id: string; gems: number; premiumPass: boolean }
 export interface QuestDef { id: string; titleKey: string; type: 0 | 1 | 2; target: number; rewardCoins: number }
 
 export interface EconomyConfig {
@@ -19,6 +22,7 @@ export interface EconomyConfig {
   questsResetDaily: boolean; quests: QuestDef[];
   skins: Cosmetic[]; trails: Cosmetic[]; gemPacks: number[];
   premiumPassGems: number; passTiers: { free: Reward; premium: Reward }[];
+  spinDuplicateCoins: number; spinTable: SpinPrize[]; bundles: BundleDef[]; iapProducts: IapProductDef[];
 }
 
 export const config: EconomyConfig = economyJson as unknown as EconomyConfig;
@@ -43,6 +47,7 @@ export interface Profile {
   matchesPlayed: number; roundsWon: number; itemsCollected: number;
   questDate: string; questMatches: number; questRoundsWon: number; questItems: number; claimedQuests: string[];
   adsWatchedToday: number; adsDate: string;
+  lastMatchCoins: number; lastMatchDoubled: boolean; ownedBundles: string[];
   friendCode: string;
   recentMatches: number[]; // epoch ms of recent submitted matches (rate limit)
   createdAt: number;
@@ -60,6 +65,7 @@ export function newProfile(friendCode: string, now: number): Profile {
     matchesPlayed: 0, roundsWon: 0, itemsCollected: 0,
     questDate: "", questMatches: 0, questRoundsWon: 0, questItems: 0, claimedQuests: [],
     adsWatchedToday: 0, adsDate: "",
+    lastMatchCoins: 0, lastMatchDoubled: true, ownedBundles: [],
     friendCode, recentMatches: [], createdAt: now,
   };
 }
@@ -127,6 +133,7 @@ export function applyMatch(p: Profile, i: MatchInput, now: number) {
   const levelBefore = levelFor(p.xp);
   p.coins += r.coins; p.gems += r.gems; p.xp += r.xp;
   p.matchesPlayed++; p.roundsWon += i.roundWins; p.itemsCollected += i.itemsCollected;
+  p.lastMatchCoins = r.coins; p.lastMatchDoubled = false;
   rollQuests(p, dayKey(now));
   p.questMatches++; p.questRoundsWon += i.roundWins; p.questItems += i.itemsCollected;
   return { ...r, levelBefore, levelAfter: levelFor(p.xp) };
@@ -163,6 +170,67 @@ export function grantAd(p: Profile, now: number): number {
   p.adsWatchedToday++;
   p.coins += config.adRewardCoins;
   return config.adRewardCoins;
+}
+
+function useAdSlot(p: Profile, now: number): void {
+  const today = dayKey(now);
+  if (p.adsDate !== today) { p.adsDate = today; p.adsWatchedToday = 0; }
+  if (p.adsWatchedToday >= config.adDailyCap) throw new EconomyError("resource-exhausted", "Daily ad cap reached");
+  p.adsWatchedToday++;
+}
+
+/** Rewarded-ad bonus: the last match's coins again, once. Uses a daily ad slot. */
+export function doubleMatchReward(p: Profile, now: number): number {
+  if (p.lastMatchCoins <= 0 || p.lastMatchDoubled) throw new EconomyError("failed-precondition", "Nothing to double");
+  useAdSlot(p, now);
+  p.lastMatchDoubled = true;
+  p.coins += p.lastMatchCoins;
+  return p.lastMatchCoins;
+}
+
+export function pickSpinPrize(roll: number): SpinPrize {
+  const total = config.spinTable.reduce((a, x) => a + Math.max(0, x.weight), 0);
+  const target = Math.min(Math.max(roll, 0), 0.999999) * total;
+  let acc = 0;
+  for (const prize of config.spinTable) {
+    acc += Math.max(0, prize.weight);
+    if (target < acc) return prize;
+  }
+  return config.spinTable[config.spinTable.length - 1];
+}
+
+/** Free spin after a rewarded ad. Uses a daily ad slot; duplicates turn into coins. */
+export function spin(p: Profile, now: number, roll: number = Math.random()): Reward {
+  const prize = pickSpinPrize(roll);
+  useAdSlot(p, now);
+  let reward: Reward = { kind: prize.kind, amount: prize.amount, itemId: prize.itemId };
+  const dup = (prize.kind === 2 && p.ownedSkins.includes(prize.itemId)) || (prize.kind === 3 && p.ownedTrails.includes(prize.itemId));
+  if (dup) reward = { kind: 0, amount: config.spinDuplicateCoins, itemId: "" };
+  grant(p, reward);
+  return reward;
+}
+
+export function buyBundle(p: Profile, id: string, now: number): number {
+  const b = config.bundles.find((x) => x.id === id);
+  if (!b) throw new EconomyError("not-found", "Unknown bundle");
+  if (p.ownedBundles.includes(id)) throw new EconomyError("already-exists", "Already owned");
+  if (dayKey(now) > b.endDate) throw new EconomyError("failed-precondition", "Bundle expired");
+  if (p.coins < b.price) throw new EconomyError("failed-precondition", "Not enough coins");
+  p.coins -= b.price;
+  p.ownedBundles.push(id);
+  grant(p, { kind: 2, amount: 0, itemId: b.skinId });
+  grant(p, { kind: 3, amount: 0, itemId: b.trailId });
+  p.skin = b.skinId; p.trail = b.trailId;
+  return b.price;
+}
+
+/** Grants a verified Google Play purchase (gems or the premium pass). */
+export function grantPurchase(p: Profile, productId: string): { gems: number; premium: boolean } {
+  const prod = config.iapProducts.find((x) => x.id === productId);
+  if (!prod) throw new EconomyError("not-found", "Unknown product");
+  p.gems += prod.gems;
+  if (prod.premiumPass) p.premiumPass = true;
+  return { gems: prod.gems, premium: prod.premiumPass };
 }
 
 const catalog = (kind: "skin" | "trail") => (kind === "skin" ? config.skins : config.trails);

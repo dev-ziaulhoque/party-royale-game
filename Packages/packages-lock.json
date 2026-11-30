@@ -1,10 +1,27 @@
 {
   "dependencies": {
+    "com.google.ads.mobile": {
+      "version": "file:GoogleTarballs/com.google.ads.mobile-11.7.0.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {
+        "com.unity.external-dependency-manager": "2.1.1",
+        "com.unity.modules.androidjni": "1.0.0"
+      }
+    },
     "com.google.external-dependency-manager": {
       "version": "file:GoogleTarballs/com.google.external-dependency-manager-1.2.190.tgz",
       "depth": 0,
       "source": "local-tarball",
       "dependencies": {}
+    },
+    "com.google.firebase.analytics": {
+      "version": "file:GoogleTarballs/com.google.firebase.analytics-14.2.0.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {
+        "com.google.firebase.app": "14.2.0"
+      }
     },
     "com.google.firebase.app": {
       "version": "file:GoogleTarballs/com.google.firebase.app-14.2.0.tgz",
@@ -24,6 +41,14 @@
     },
     "com.google.firebase.auth": {
       "version": "file:GoogleTarballs/com.google.firebase.auth-14.2.0.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {
+        "com.google.firebase.app": "14.2.0"
+      }
+    },
+    "com.google.firebase.crashlytics": {
+      "version": "file:GoogleTarballs/com.google.firebase.crashlytics-14.2.0.tgz",
       "depth": 0,
       "source": "local-tarball",
       "dependencies": {
@@ -189,6 +214,15 @@
       "source": "builtin",
       "dependencies": {}
     },
+    "com.unity.external-dependency-manager": {
+      "version": "2.1.1",
+      "depth": 1,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.modules.uielements": "1.0.0"
+      },
+      "url": "https://packages.unity.com"
+    },
     "com.unity.ide.rider": {
       "version": "3.1.0",
       "depth": 0,
@@ -257,6 +291,20 @@
       },
       "url": "https://packages.unity.com"
     },
+    "com.unity.purchasing": {
+      "version": "5.6.0",
+      "depth": 0,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.ugui": "1.0.0",
+        "com.unity.services.core": "1.19.0",
+        "com.unity.modules.androidjni": "1.0.0",
+        "com.unity.services.deployment": "1.7.2",
+        "com.unity.modules.jsonserialize": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0"
+      },
+      "url": "https://packages.unity.com"
+    },
     "com.unity.render-pipelines.core": {
       "version": "17.3.0",
       "depth": 1,
@@ -291,6 +339,34 @@
     },
     "com.unity.searcher": {
       "version": "4.9.5",
+      "depth": 2,
+      "source": "registry",
+      "dependencies": {},
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.services.core": {
+      "version": "1.19.0",
+      "depth": 1,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.modules.androidjni": "1.0.0",
+        "com.unity.nuget.newtonsoft-json": "3.2.2",
+        "com.unity.modules.unitywebrequest": "1.0.0"
+      },
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.services.deployment": {
+      "version": "1.7.2",
+      "depth": 1,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.services.core": "1.15.1",
+        "com.unity.services.deployment.api": "1.1.2"
+      },
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.services.deployment.api": {
+      "version": "1.1.3",
       "depth": 2,
       "source": "registry",
       "dependencies": {},

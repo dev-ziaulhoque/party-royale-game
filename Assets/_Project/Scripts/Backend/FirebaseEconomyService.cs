@@ -71,6 +71,10 @@ namespace PartyRoyale.Backend
         public bool IsQuestClaimed(string questId) => mirror.IsQuestClaimed(questId);
         public bool CanClaimQuest(string questId) => mirror.CanClaimQuest(questId);
         public int AdsRemainingToday => mirror.AdsRemainingToday;
+        public int LastMatchCoins => mirror.LastMatchCoins;
+        public bool CanDoubleMatchReward => mirror.CanDoubleMatchReward;
+        public bool OwnsBundle(string bundleId) => mirror.OwnsBundle(bundleId);
+        public bool BundleAvailable(string bundleId) => mirror.BundleAvailable(bundleId);
         public PassTierState GetPassTierState(int tier, PassTrack track) => mirror.GetPassTierState(tier, track);
         public string MyFriendCode => mirror.MyFriendCode;
         public IReadOnlyList<FriendEntry> Friends => friends;
@@ -81,6 +85,12 @@ namespace PartyRoyale.Backend
         public Task<EconomyResponse> GrantAdReward() => Change("grantAdReward", null);
         public Task<EconomyResponse> Buy(CosmeticKind kind, string id) => Change("buyItem", Item(kind, id));
         public Task<EconomyResponse> Equip(CosmeticKind kind, string id) => Change("equipItem", Item(kind, id));
+        public Task<EconomyResponse> DoubleMatchReward() => Change("doubleMatchReward", null);
+        public Task<EconomyResponse> Spin() => Change("spin", null);
+        public Task<EconomyResponse> BuyBundle(string bundleId) => Change("buyBundle", new Dictionary<string, object> { { "id", bundleId } });
+        public Task<EconomyResponse> VerifyPurchase(string productId, string purchaseToken) =>
+            Change("verifyPurchase", new Dictionary<string, object> { { "productId", productId }, { "purchaseToken", purchaseToken } });
+
         public Task<EconomyResponse> UnlockPremiumPass() => Change("unlockPremiumPass", null);
 
         public Task<EconomyResponse> ClaimPassTier(int tier, PassTrack track) =>

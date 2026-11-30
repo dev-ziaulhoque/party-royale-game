@@ -347,3 +347,37 @@ MonoBehaviour:
     english: 'Join my Party Royale room {0}: {1}'
   - key: invite.joining
     english: Joining room {0}...
+  - key: home.adNotReady
+    english: No ad ready yet. Try again in a moment.
+  - key: shop.offers
+    english: Offers
+  - key: shop.premiumPass
+    english: Premium pass
+  - key: shop.gemsHint
+    english: Buy gems with Google Play
+  - key: shop.purchased
+    english: Purchase complete
+  - key: shop.purchaseFailed
+    english: Purchase failed
+  - key: shop.ended
+    english: Ended
+  - key: shop.spin
+    english: Free spin
+  - key: shop.spinSub
+    english: Watch an ad
+  - key: shop.spinWon
+    english: You won {0}
+  - key: shop.offersHint
+    english: Limited-time bundle and a free spin
+  - key: shop.bundleBought
+    english: Bundle bought and equipped
+  - key: bundle.starter
+    english: Starter pack
+  - key: results.double
+    english: 'Watch ad: double coins (+{0})'
+  - key: results.doubled
+    english: Coins doubled! +{0}
+  - key: settings.privacy
+    english: Privacy and ads
+  - key: settings.privacyBtn
+    english: Open

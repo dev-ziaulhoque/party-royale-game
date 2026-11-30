@@ -59,6 +59,10 @@
     "com.google.firebase.firestore": "file:GoogleTarballs/com.google.firebase.firestore-14.2.0.tgz",
     "com.google.firebase.functions": "file:GoogleTarballs/com.google.firebase.functions-14.2.0.tgz",
     "com.google.firebase.remote-config": "file:GoogleTarballs/com.google.firebase.remote-config-14.2.0.tgz",
-    "com.google.firebase.app-check": "file:GoogleTarballs/com.google.firebase.app-check-14.2.0.tgz"
+    "com.google.firebase.app-check": "file:GoogleTarballs/com.google.firebase.app-check-14.2.0.tgz",
+    "com.unity.purchasing": "5.6.0",
+    "com.google.firebase.analytics": "file:GoogleTarballs/com.google.firebase.analytics-14.2.0.tgz",
+    "com.google.firebase.crashlytics": "file:GoogleTarballs/com.google.firebase.crashlytics-14.2.0.tgz",
+    "com.google.ads.mobile": "file:GoogleTarballs/com.google.ads.mobile-11.7.0.tgz"
   }
 }

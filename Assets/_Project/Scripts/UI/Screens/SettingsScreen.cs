@@ -18,6 +18,10 @@ namespace PartyRoyale.UI
         public Button[] langButtons, qualityButtons;
         public TextMeshProUGUI[] langTexts, qualityTexts;
         public Slider sensitivity;
+        public Button privacyButton, deleteButton;
+        public TextMeshProUGUI privacyLabel, privacyText, deleteLabel, deleteText;
+        public GameObject deleteRow;
+        float deleteArmedUntil = -1f;
 
         float resetArmedUntil = -1f;
 
@@ -50,6 +54,8 @@ namespace PartyRoyale.UI
                 App.SettingsService.SaveSettings();
             });
             resetButton.onClick.AddListener(ResetProgressTapped);
+            privacyButton.onClick.AddListener(PartyRoyale.Backend.ConsentService.ShowPrivacyOptions);
+            deleteButton.onClick.AddListener(DeleteAccountTapped);
         }
 
         public override void OnShow()
@@ -81,8 +87,29 @@ namespace PartyRoyale.UI
             Refresh();
         }
 
+        async void DeleteAccountTapped()
+        {
+            if (Time.unscaledTime > deleteArmedUntil)
+            {
+                deleteArmedUntil = Time.unscaledTime + 3f;
+                deleteText.text = L("settings.tapAgain");
+                message.text = L("settings.deleteWarn");
+                return;
+            }
+            deleteArmedUntil = -1f;
+            bool ok = App.Auth != null && await App.Auth.DeleteAccountAsync();
+            message.text = ok ? L("settings.deleted") : L("friends.offline");
+            if (ok) { await App.Local.ResetProgress(); Refresh(); }
+        }
+
         void Update()
         {
+            if (deleteArmedUntil > 0f && Time.unscaledTime > deleteArmedUntil)
+            {
+                deleteArmedUntil = -1f;
+                deleteText.text = L("settings.deleteAccount");
+                message.text = "";
+            }
             if (resetArmedUntil > 0f && Time.unscaledTime > resetArmedUntil)
             {
                 resetArmedUntil = -1f;
@@ -102,6 +129,11 @@ namespace PartyRoyale.UI
             resetLabel.text = L("settings.resetLabel");
             if (resetArmedUntil < 0f) resetText.text = L("settings.reset");
 
+            privacyLabel.text = L("settings.privacy");
+            privacyText.text = L("settings.privacyBtn");
+            deleteLabel.text = L("settings.account");
+            if (deleteArmedUntil < 0f) deleteText.text = L("settings.deleteAccount");
+            deleteRow.SetActive(App.Auth != null && App.Auth.SignedIn);
             Toggle(soundToggle, soundText, S.sound);
             Toggle(fpsToggle, fpsText, S.showFps);
             langTexts[0].text = L("settings.english");
@@ -172,6 +204,15 @@ namespace PartyRoyale.UI
             var reset = Row("Reset progress", out s.resetLabel);
             s.resetButton = Btn(reset, "Reset", ButtonStyle.Normal, out s.resetText);
             Size(s.resetButton, 96f, 44f);
+
+            var priv = Row("Privacy", out s.privacyLabel);
+            s.privacyButton = Btn(priv, "Open", ButtonStyle.Normal, out s.privacyText);
+            Size(s.privacyButton, 96f, 44f);
+
+            var del = Row("Account", out s.deleteLabel);
+            s.deleteButton = Btn(del, "Delete account", ButtonStyle.Normal, out s.deleteText);
+            Size(s.deleteButton, 130f, 44f);
+            s.deleteRow = del.gameObject;
 
             s.message = ScreenBuild.Message(body);
             return s;

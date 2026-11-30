@@ -1,3 +1,4 @@
+using PartyRoyale.Backend;
 using PartyRoyale.Core;
 using TMPro;
 using UnityEngine;
@@ -14,7 +15,7 @@ namespace PartyRoyale.UI
         public TextMeshProUGUI[] tabLabels;
         public RectTransform grid;
 
-        enum Tab { Skins, Trails, Gems }
+        enum Tab { Skins, Trails, Offers, Gems }
         Tab tab = Tab.Skins;
 
         public override ScreenId Id => ScreenId.Shop;
@@ -43,7 +44,7 @@ namespace PartyRoyale.UI
             title.text = L("shop");
             coinsText.text = App.Eco.Coins.ToString();
             gemsText.text = App.Eco.Gems.ToString();
-            string[] keys = { "shop.skins", "shop.trails", "shop.gems" };
+            string[] keys = { "shop.skins", "shop.trails", "shop.offers", "shop.gems" };
             for (int i = 0; i < tabs.Length; i++)
             {
                 tabLabels[i].text = L(keys[i]);
@@ -51,16 +52,8 @@ namespace PartyRoyale.UI
             }
 
             for (int i = grid.childCount - 1; i >= 0; i--) Destroy(grid.GetChild(i).gameObject);
-            if (tab == Tab.Gems)
-            {
-                foreach (int pack in App.configs.economy.gemPacks)
-                {
-                    var cell = Cell(L("shop.gemPack", pack), L("shop.soon"), T.sky, false, out var b);
-                    b.interactable = false;
-                }
-                message.text = L("shop.gemsSoon");
-                return;
-            }
+            if (tab == Tab.Gems) { BuildGems(); return; }
+            if (tab == Tab.Offers) { BuildOffers(); return; }
 
             var kind = tab == Tab.Skins ? CosmeticKind.Skin : CosmeticKind.Trail;
             string equipped = kind == CosmeticKind.Skin ? App.Eco.EquippedSkin : App.Eco.EquippedTrail;
@@ -75,6 +68,79 @@ namespace PartyRoyale.UI
             }
         }
 
+        void BuildGems()
+        {
+            foreach (var p in App.Iap.Products)
+            {
+                string name = p.PremiumPass ? L("shop.premiumPass") : L("shop.gemPack", p.Gems);
+                string status = App.Iap.StoreConnected && p.Available ? p.Price : L("shop.soon");
+                Cell(name, status, p.PremiumPass ? T.gold : T.sky, false, out var b);
+                b.interactable = App.Iap.StoreConnected && p.Available;
+                var product = p;
+                b.onClick.AddListener(() => Purchase(product));
+            }
+            message.text = App.Iap.StoreConnected ? L("shop.gemsHint") : L("shop.gemsSoon");
+        }
+
+        async void Purchase(IapProductInfo p)
+        {
+            var r = await App.Iap.PurchaseAsync(p.Id);
+            if (r.Success)
+            {
+                App.Analytics.Log(AnalyticsEvents.Purchase, ("product", p.Id));
+                App.Toast(L("shop.purchased"));
+            }
+            else message.text = L("shop.purchaseFailed");
+            Refresh();
+        }
+
+        void BuildOffers()
+        {
+            foreach (var bundle in App.configs.economy.bundles)
+            {
+                bool owned = App.Eco.OwnsBundle(bundle.id);
+                bool open = App.Eco.BundleAvailable(bundle.id);
+                string status = owned ? L("shop.owned") : open ? L("shop.price", bundle.price) : L("shop.ended");
+                Cell(L(bundle.titleKey), status, T.jade, false, out var b);
+                b.interactable = open;
+                var def = bundle;
+                b.onClick.AddListener(() => BuyBundle(def));
+            }
+            bool canSpin = App.Eco.AdsRemainingToday > 0;
+            Cell(L("shop.spin"), canSpin ? L("shop.spinSub") : L("home.adNone"), T.gold, false, out var spin);
+            spin.interactable = canSpin;
+            spin.onClick.AddListener(Spin);
+            message.text = L("shop.offersHint");
+        }
+
+        async void BuyBundle(BundleDef bundle)
+        {
+            var r = await App.Eco.BuyBundle(bundle.id);
+            if (r.Ok) { App.Analytics.Log(AnalyticsEvents.ShopBuy, ("item", bundle.id)); message.text = L("shop.bundleBought"); }
+            else message.text = r.Result == EconomyResult.NotEnoughCoins ? L("shop.noCoins") : r.Result.ToString();
+        }
+
+        async void Spin()
+        {
+            if (!await App.WatchRewardedAsync("spin")) return;
+            var r = await App.Eco.Spin();
+            if (!r.Ok) { message.text = L("toast.adCap"); return; }
+            message.text = L("shop.spinWon", RewardText(r.Granted));
+            App.Toast(message.text);
+        }
+
+        string RewardText(Reward g)
+        {
+            if (g == null) return "";
+            switch (g.kind)
+            {
+                case RewardKind.Coins: return L("reward.coins", g.amount);
+                case RewardKind.Gems: return L("reward.gems", g.amount);
+                case RewardKind.Skin: return L("reward.skin", App.configs.economy.Find(CosmeticKind.Skin, g.itemId)?.displayName ?? g.itemId);
+                default: return L("reward.trail", App.configs.economy.Find(CosmeticKind.Trail, g.itemId)?.displayName ?? g.itemId);
+            }
+        }
+
         async void Tap(CosmeticKind kind, CosmeticDef item)
         {
             if (App.Eco.Owns(kind, item.id))
@@ -85,6 +151,7 @@ namespace PartyRoyale.UI
             else
             {
                 var r = await App.Eco.Buy(kind, item.id);
+                if (r.Ok) App.Analytics.Log(AnalyticsEvents.ShopBuy, ("item", item.id));
                 message.text = r.Ok ? L("shop.bought", item.displayName)
                     : r.Result == EconomyResult.NotEnoughCoins ? L("shop.noCoins") : r.Result.ToString();
             }
@@ -112,10 +179,10 @@ namespace PartyRoyale.UI
             s.coinsText = Currency(right, false);
             s.gemsText = Currency(right, true);
             var tabsRow = ScreenBuild.Row(body, "Tabs", 6f, 44f);
-            s.tabs = new Button[3];
-            s.tabLabels = new TextMeshProUGUI[3];
-            string[] names = { "Skins", "Trails", "Gems" };
-            for (int i = 0; i < 3; i++) s.tabs[i] = Btn(tabsRow, names[i], ButtonStyle.Tab, out s.tabLabels[i]);
+            s.tabs = new Button[4];
+            s.tabLabels = new TextMeshProUGUI[4];
+            string[] names = { "Skins", "Trails", "Offers", "Gems" };
+            for (int i = 0; i < 4; i++) s.tabs[i] = Btn(tabsRow, names[i], ButtonStyle.Tab, out s.tabLabels[i]);
             s.grid = Node(body, "Grid");
             var g = s.grid.gameObject.AddComponent<GridLayoutGroup>();
             g.cellSize = new Vector2(160f * Px, 110f * Px);

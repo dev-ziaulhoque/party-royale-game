@@ -41,6 +41,11 @@ namespace PartyRoyale.Core
         public int adsWatchedToday;
         public string adsDate = "";
 
+        /// <summary>Coins from the last finished match and whether the "double it" ad bonus was taken.</summary>
+        public int lastMatchCoins;
+        public bool lastMatchDoubled = true;
+        public List<string> ownedBundles = new List<string>();
+
         /// <summary>Your 6-character friend code (generated on first run).</summary>
         public string friendCode = "";
         /// <summary>Codes you added; they become real friends once accounts exist (Phase 6).</summary>
@@ -68,6 +73,9 @@ namespace PartyRoyale.Core
 
         public int version = CurrentVersion;
         public PlayerProfile profile = new PlayerProfile();
+        /// <summary>First time the game ran on this device (interstitials wait 14 days from here). Not part of the server profile.</summary>
+        public string firstPlayDate = "";
+        public int interstitialShownAtMatch;
         public GameSettingsData settings = new GameSettingsData();
     }
 }

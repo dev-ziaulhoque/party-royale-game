@@ -29,6 +29,79 @@
     ],
     "adRewardCoins": 50,
     "adDailyCap": 5,
+    "interstitialEveryMatches": 3,
+    "interstitialGraceDays": 14,
+    "spinDuplicateCoins": 100,
+    "spinTable": [
+        {
+            "kind": 0,
+            "amount": 50,
+            "itemId": "",
+            "weight": 35
+        },
+        {
+            "kind": 0,
+            "amount": 100,
+            "itemId": "",
+            "weight": 30
+        },
+        {
+            "kind": 0,
+            "amount": 200,
+            "itemId": "",
+            "weight": 10
+        },
+        {
+            "kind": 1,
+            "amount": 2,
+            "itemId": "",
+            "weight": 15
+        },
+        {
+            "kind": 2,
+            "amount": 0,
+            "itemId": "lal",
+            "weight": 5
+        },
+        {
+            "kind": 3,
+            "amount": 0,
+            "itemId": "mint",
+            "weight": 5
+        }
+    ],
+    "bundles": [
+        {
+            "id": "starter",
+            "titleKey": "bundle.starter",
+            "skinId": "golap",
+            "trailId": "star",
+            "price": 900,
+            "endDate": "2027-01-31"
+        }
+    ],
+    "iapProducts": [
+        {
+            "id": "gems_20",
+            "gems": 20,
+            "premiumPass": false
+        },
+        {
+            "id": "gems_60",
+            "gems": 60,
+            "premiumPass": false
+        },
+        {
+            "id": "gems_150",
+            "gems": 150,
+            "premiumPass": false
+        },
+        {
+            "id": "premium_pass_s1",
+            "gems": 0,
+            "premiumPass": true
+        }
+    ],
     "questsResetDaily": true,
     "quests": [
         {
